@@ -1,0 +1,45 @@
+{
+  "id": "./",
+  "name": "PPTX 열기·편집·변환",
+  "short_name": "PPTX",
+  "description": "휴대폰에서 PPTX를 열어 보고, 글자를 고치고, JPG·PDF로 바꿔요. 파일은 서버로 올라가지 않고 기기 안에서만 처리됩니다.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#c4421a",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+            ".pptx", ".ppsx",
+            "image/jpeg", "image/png", "image/webp"
+          ]
+        }
+      ]
+    }
+  },
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
+        "application/vnd.openxmlformats-officedocument.presentationml.slideshow": [".ppsx"]
+      }
+    }
+  ],
+  "launch_handler": {"client_mode": "focus-existing"}
+}

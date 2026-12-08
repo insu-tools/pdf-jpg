@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPTX 열기·편집·변환</title>
+<meta name="claude:search" content="휴대폰에서 파워포인트(PPTX) 파일을 열어 슬라이드를 넘겨 보고, 글자 고치기·순서 바꾸기·복제·삭제 후 수정본으로 저장하는 도구. JPG·PDF로 바꾸거나 글만 뽑을 수 있고, 사진 여러 장으로 새 PPTX도 만든다. 주황 제목 띠 아래 파일 투입구와 슬라이드 목록이 있는 모바일 PPT 뷰어·편집기.">
+<meta name="description" content="휴대폰에서 PPTX를 열어 보고, 글자를 고치고, JPG·PDF로 바꿔요. 파일은 서버로 올라가지 않고 기기 안에서만 처리됩니다.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#c4421a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PPTX">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 팀 공용 실무 도구 — 짧고 분명하게
+   IDEA: 발표 자료 라이트박스 — 슬라이드가 한 장씩 꽂혀 있고, 골라서 고치고, 사진·PDF로 뽑아 간다
+   PICTURE: 열기 전엔 투입구 그림(PPTX → 장표·JPG·PDF), 연 뒤엔 슬라이드 목록 자체
+   COLOUR and TYPE: 파워포인트 주황 띠 + 흰 바탕 + 옅은 살구 구역, 코발트는 JPG·PDF 표시에만 / Noto Sans KR + Space Grotesk
+   LAYOUT: 제목 띠 → 투입구·사진으로 만들기 → 파일 막대 → 보기·편집 | 변환 → 아이콘 두기 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#100b0a);--ink:light-dark(#170d0a,#f4ebe8);--mute:light-dark(#6b5a54,#b3a19b);--zone:light-dark(#fff3ee,#1e1411);--line:light-dark(#f0d6cb,#3b2821);--co:#c4421a;--coi:light-dark(#b33a14,#ff9a6e);--blue:#1240e0;--card:light-dark(#fff,#1a110f);--red:#d92d20}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR','Noto Sans CJK KR',system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:max(4vw,16px)}
+.num{font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--co);background:transparent;color:var(--coi);font-weight:700;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn.primary{background:var(--co);border-color:var(--co);color:#fff}
+.btn.quiet{border-color:var(--line);color:var(--ink);font-weight:500}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ffb21a;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.strip{background:var(--co);color:#fff;padding:20px 0 22px}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+.strip h1{margin:0;font-size:clamp(28px,5vw,38px);line-height:1.1;font-weight:700;text-wrap:balance}
+.strip p{margin:8px 0 0;max-width:62ch;color:#ffe3d8;font-size:15.5px}
+.strip b{color:#fff}
+.strip .btn{border-color:#fff;color:#fff}
+.kakao{background:#fee500;color:#191600;padding:12px 0}
+.kakao .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.kakao .btn{background:#191600;border-color:#191600;color:#fee500}
+</style>
+<div class="kakao" id="kakao" hidden>
+  <div class="wrap"><span>카톡 안에서는 저장·설치가 안 될 수 있어요. 크롬·사파리로 열어 주세요.</span><a class="btn" id="kakaoOpen" href="#">크롬·사파리로 열기</a></div>
+</div>
+<header class="strip">
+  <div class="wrap">
+    <div>
+      <h1><span class="num">PPTX</span> 열기·편집·변환</h1>
+      <p>휴대폰에서 파워포인트 파일을 넘겨 보고, 글자를 고치고, JPG·PDF로 바꿔요. <b>파일은 서버로 올라가지 않고 지금 쓰는 기기 안에서만 처리됩니다.</b></p>
+    </div>
+    <button class="btn" id="install" type="button" hidden>앱으로 설치</button>
+  </div>
+</header>
+
+<style>
+main{padding-block:20px 40px}
+.start{display:grid;gap:14px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media(max-width:760px){.start{grid-template-columns:minmax(0,1fr)}}
+.drop{display:grid;place-items:center;text-align:center;gap:10px;min-height:300px;padding:26px 18px;border:2px dashed var(--line);border-radius:18px;background:var(--zone);cursor:pointer;transition:border-color .15s,background .15s}
+.drop.on{border-color:var(--co);background:light-dark(#ffe6db,#2a1913)}
+.drop svg{width:min(300px,82%);height:auto}
+.drop strong{font-size:20px;line-height:1.35}
+.drop small{color:var(--mute);font-size:14px}
+.photo{display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.photo h2{margin:0;font-size:19px}
+.photo p{margin:0;color:var(--mute);font-size:14.5px}
+.photo label{font-weight:500;font-size:15px}
+select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;width:100%}
+.err{color:var(--red);font-weight:500}
+</style>
+<main class="wrap">
+  <section class="start" id="start">
+    <div class="drop" id="drop" role="button" tabindex="0" aria-label="PPTX 파일 선택">
+      <svg viewBox="0 0 300 130" aria-hidden="true">
+        <defs><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#5c1a06" flood-opacity=".18"/></filter></defs>
+        <g filter="url(#sh)"><path d="M18 12h58l18 18v90H18z" fill="#fff" stroke="#f0cdbf"/><path d="M76 12v18h18" fill="#ffe6db" stroke="#f0cdbf"/></g>
+        <rect x="24" y="40" width="62" height="16" rx="3" fill="#c4421a"/>
+        <text x="55" y="52" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="Space Grotesk,sans-serif">PPTX</text>
+        <g stroke="#ecc9bb" stroke-width="4" stroke-linecap="round"><path d="M28 70h50M28 82h42M28 94h50M28 106h30"/></g>
+        <path d="M112 66h42" stroke="#c4421a" stroke-width="5" stroke-linecap="round"/>
+        <path d="M146 55l13 11-13 11" fill="none" stroke="#c4421a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g filter="url(#sh)"><rect x="176" y="14" width="106" height="62" rx="6" fill="#fff" stroke="#f0cdbf"/></g>
+        <rect x="186" y="24" width="44" height="8" rx="2" fill="#c4421a"/>
+        <g stroke="#ecc9bb" stroke-width="4" stroke-linecap="round"><path d="M188 44h60M188 54h48M188 64h54"/></g>
+        <g filter="url(#sh)"><rect x="176" y="84" width="50" height="36" rx="5" fill="#fff" stroke="#c9d3f5"/><rect x="232" y="84" width="50" height="36" rx="5" fill="#fff" stroke="#c9d3f5"/></g>
+        <text x="201" y="107" text-anchor="middle" font-size="12" font-weight="700" fill="#1240e0" font-family="Space Grotesk,sans-serif">JPG</text>
+        <text x="257" y="107" text-anchor="middle" font-size="12" font-weight="700" fill="#1240e0" font-family="Space Grotesk,sans-serif">PDF</text>
+      </svg>
+      <strong>PPTX 파일을 여기에 끌어다 놓으세요</strong>
+      <span><button class="btn primary" id="pick" type="button">PPTX 열기</button></span>
+      <small>카톡·메일로 받은 제안서·교육자료 PPTX를 바로 열어요 · 옛 .ppt 형식은 안 열려요</small>
+      <small class="err" id="loaderr" hidden>도구를 불러오지 못했어요. 새로고침 해 주세요.</small>
+      <input type="file" id="file" accept=".pptx,.ppsx,.potx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
+    </div>
+    <div class="photo">
+      <h2>사진으로 PPTX 만들기</h2>
+      <p>카드 이미지·사진 여러 장을 한 장씩 슬라이드로 넣어 새 PPTX를 만들어요. 만든 뒤 바로 고치고 저장할 수 있어요.</p>
+      <label for="psize">슬라이드 크기</label>
+      <select id="psize">
+        <option value="fit">첫 사진 비율에 맞춤</option>
+        <option value="wide">와이드 16:9 (가로)</option>
+        <option value="a4p">A4 세로</option>
+        <option value="a4l">A4 가로</option>
+      </select>
+      <button class="btn" id="pickPhotos" type="button">사진 고르기</button>
+      <input type="file" id="photos" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" multiple hidden>
+    </div>
+  </section>
+
+<style>
+.deck{margin-top:4px}
+.fbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.fname{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{background:var(--co);color:#fff;font:700 11px/1 'Space Grotesk',sans-serif;padding:5px 6px;border-radius:4px}
+.nm{font-weight:700;overflow-wrap:anywhere}
+.meta{color:var(--mute);font-size:14px}
+.meta b{color:var(--coi);font-weight:700}
+.facts{display:flex;flex-wrap:wrap;gap:8px}
+.x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:22px;cursor:pointer}
+.tabs{display:flex;gap:0;margin:16px 0 14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;width:max-content;max-width:100%}
+.tabs button{min-height:44px;padding:0 20px;border:0;background:var(--card);cursor:pointer;font-weight:500}
+.tabs button+button{border-left:1px solid var(--line)}
+.tabs button[aria-selected=true]{background:var(--co);color:#fff;font-weight:700}
+.note{color:var(--mute);font-size:13.5px;margin:10px 0 0}
+</style>
+  <section class="deck" id="deck" hidden>
+    <div class="fbar">
+      <div>
+        <div class="fname"><span class="tag" id="ftag">PPTX</span><span class="nm" id="fname"></span></div>
+        <div class="meta" id="fmeta"></div>
+      </div>
+      <div class="facts">
+        <button class="btn quiet" id="undo" type="button" disabled>되돌리기</button>
+        <button class="btn primary" id="save" type="button">수정본 저장</button>
+        <button class="btn shr" id="shareP" type="button">보내기</button>
+        <button class="x" id="close" type="button" aria-label="파일 닫기">×</button>
+      </div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tEdit" aria-selected="true">보기·편집</button>
+      <button type="button" role="tab" id="tConv" aria-selected="false">변환</button>
+    </div>
+
+<style>
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}}
+.card{display:flex;flex-direction:column;gap:6px}
+.th{position:relative;overflow:hidden;background:#fff;border-radius:8px;box-shadow:0 0 0 1px var(--line),0 3px 10px rgb(60 20 8/.12);cursor:zoom-in}
+.th>div{position:absolute;left:0;top:0;transform-origin:0 0}
+.ch{display:flex;align-items:center;gap:6px}
+.ch .n{font:600 15px 'Space Grotesk',sans-serif;color:var(--mute);margin-right:auto;padding-left:2px}
+.sbtn{min-height:40px;min-width:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14.5px}
+.sbtn.ed{border-color:var(--co);color:var(--coi);font-weight:700}
+.hid{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.addrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+</style>
+    <div id="pEdit" role="tabpanel">
+      <div class="grid" id="grid"></div>
+      <div class="addrow">
+        <button class="btn" id="addPhotos" type="button">+ 사진 슬라이드 추가</button>
+        <span class="meta">사진을 고르면 맨 뒤에 한 장씩 붙어요</span>
+        <input type="file" id="photos2" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" multiple hidden>
+      </div>
+      <p class="note">미리보기는 휴대폰 글꼴로 그려서 파워포인트와 줄바꿈·글자 폭이 조금 다를 수 있어요. 저장한 PPTX는 원래 서식 그대로이고, 고친 글자만 바뀝니다.</p>
+    </div>
+
+<style>
+.conv{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.blk{padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;gap:12px}
+.blk h3{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+.blk h3 .tag{background:var(--blue)}
+.blk p{margin:0;color:var(--mute);font-size:14.5px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg label{position:relative;flex:1;display:grid;place-items:center;min-height:44px;padding:4px 10px;cursor:pointer;font-size:15px;line-height:1.25;text-align:center}
+.seg label+label{border-left:1px solid var(--line)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--co);color:#fff;font-weight:700}
+.seg label:has(input:focus-visible){outline:3px solid #ffb21a;outline-offset:-3px}
+.seg em{font-style:normal;font-size:12px;opacity:.85}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{height:6px;border-radius:6px;background:var(--zone);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--co);transition:width .2s}
+.outs{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+.outs button{padding:0;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:stretch;font-size:12.5px;color:var(--mute)}
+.outs img{width:100%;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+textarea.txt{width:100%;min-height:220px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px;line-height:1.6;resize:vertical}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--co)}
+</style>
+    <div id="pConv" role="tabpanel" hidden>
+      <div class="row" style="margin-bottom:14px">
+        <span style="font-weight:700">화질</span>
+        <div class="seg" id="seg" role="radiogroup" aria-label="화질" style="flex:1;max-width:460px">
+          <label><input type="radio" name="q" value="kakao">카톡용<em>가벼움</em></label>
+          <label><input type="radio" name="q" value="std" checked>표준<em>추천</em></label>
+          <label><input type="radio" name="q" value="sharp">선명<em>인쇄용</em></label>
+        </div>
+      </div>
+      <div class="conv">
+        <div class="blk">
+          <h3><span class="tag">JPG</span>장마다 사진으로</h3>
+          <p>슬라이드 한 장 = JPG 한 장. 카톡으로 바로 보내기 좋아요.</p>
+          <button class="btn primary" id="mkJpg" type="button">JPG 만들기</button>
+          <div class="bar" id="jbar" hidden><i></i></div>
+          <div class="row" id="jacts" hidden>
+            <button class="btn" id="jZip" type="button">전부 ZIP 저장</button>
+            <button class="btn shr" id="jShare" type="button">카톡 등으로 보내기</button>
+          </div>
+          <div class="outs" id="jouts"></div>
+          <p id="jhint" hidden>사진을 누르면 그 한 장만 저장돼요.</p>
+        </div>
+        <div class="blk">
+          <h3><span class="tag">PDF</span>PDF 한 파일로</h3>
+          <p>모든 슬라이드를 PDF 한 파일로. 받는 쪽에 파워포인트가 없어도 열려요.</p>
+          <button class="btn primary" id="mkPdf" type="button">PDF 만들기</button>
+          <div class="bar" id="pbar" hidden><i></i></div>
+          <div class="row" id="pacts" hidden>
+            <button class="btn" id="pSave" type="button">PDF 저장</button>
+            <button class="btn shr" id="pShare" type="button">카톡 등으로 보내기</button>
+            <span class="meta" id="pinfo"></span>
+          </div>
+        </div>
+        <div class="blk">
+          <h3><span class="tag">TXT</span>글만 뽑기</h3>
+          <p>슬라이드의 글자만 순서대로 모아요. 카톡 메시지나 메모에 붙여 넣을 때.</p>
+          <label class="chk"><input type="checkbox" id="withNotes" checked>발표자 노트도 같이</label>
+          <button class="btn primary" id="mkTxt" type="button">글 뽑기</button>
+          <textarea class="txt" id="txtOut" readonly hidden aria-label="뽑은 글"></textarea>
+          <div class="row" id="tacts" hidden>
+            <button class="btn" id="tCopy" type="button">복사</button>
+            <button class="btn" id="tSave" type="button">TXT 저장</button>
+          </div>
+        </div>
+      </div>
+      <p class="note">변환에는 지금 고친 내용이 반영돼요. 휴대폰 글꼴로 그리기 때문에 파워포인트 화면과 글자 폭이 조금 다를 수 있어요 — 꼭 같아야 하는 문서는 PC 파워포인트에서 PDF로 저장하세요.</p>
+    </div>
+  </section>
+
+<style>
+.ways{margin-top:34px;padding:18px;border-radius:16px;background:var(--zone)}
+.ways h2{margin:0 0 8px;font-size:18px}
+.ways ol{margin:0;padding-left:1.3em;display:grid;gap:4px;font-size:15px}
+</style>
+  <section class="ways" id="home">
+    <h2>홈 화면에 아이콘으로 두기</h2>
+    <ol>
+      <li>갤럭시: 크롬으로 이 주소 열기 → 오른쪽 위 ⋮ → <b>홈 화면에 추가</b>(또는 위의 <b>앱으로 설치</b>)</li>
+      <li>설치하면 카톡·내 파일에서 PPTX를 <b>공유 → PPTX</b>로 바로 넘길 수 있어요</li>
+      <li>아이폰: 사파리로 열기 → 공유 버튼 → <b>홈 화면에 추가</b></li>
+    </ol>
+  </section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column}
+.vw{background:#111;color:#fff}
+.vtop,.vbot{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:wrap}
+.vtop .cnt{font:600 16px 'Space Grotesk',sans-serif;margin-right:auto;padding-left:6px}
+.vb{min-height:44px;min-width:44px;padding:0 12px;border-radius:10px;border:1px solid #444;background:#222;color:#fff;cursor:pointer;font-size:15px}
+.vb.ac{background:var(--co);border-color:var(--co);font-weight:700}
+.stage{position:relative;flex:1;overflow:hidden;touch-action:none;display:grid;place-items:center}
+.stage .pg{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 6px 30px rgb(0 0 0/.5);background:#fff}
+.vbot{justify-content:center}
+.notes{max-height:28vh;overflow:auto;background:#1c1c1c;border-top:1px solid #333;padding:10px 16px;font-size:15px;color:#ddd}
+.notes p{margin:0 0 4px}
+</style>
+<div class="ov vw" id="vw" hidden role="dialog" aria-modal="true" aria-label="크게 보기">
+  <div class="vtop">
+    <span class="cnt" id="vcnt"></span>
+    <button class="vb ac" id="vEdit" type="button">글 고치기</button>
+    <button class="vb" id="vJpg" type="button">이 장 JPG</button>
+    <button class="vb" id="vClose" type="button" aria-label="닫기">✕</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="vbot">
+    <button class="vb" id="vPrev" type="button" aria-label="이전 장">◀</button>
+    <button class="vb" id="vOut" type="button" aria-label="작게">−</button>
+    <button class="vb" id="vIn" type="button" aria-label="크게">+</button>
+    <button class="vb" id="vNext" type="button" aria-label="다음 장">▶</button>
+    <button class="vb" id="vNoteBtn" type="button">노트</button>
+  </div>
+  <div class="notes" id="vNotes" hidden></div>
+</div>
+
+<style>
+.ed{background:var(--bg)}
+.etop{display:flex;align-items:center;gap:8px;padding:10px max(3vw,12px);border-bottom:1px solid var(--line);background:var(--card)}
+.etop h2{margin:0 auto 0 0;font-size:18px}
+.ebody{flex:1;overflow:auto;padding:14px max(3vw,12px) 60px}
+.eprev{position:relative;overflow:hidden;background:#fff;border-radius:8px;box-shadow:0 0 0 1px var(--line);margin:0 auto 6px;max-width:720px}
+.eprev>div{position:absolute;left:0;top:0;transform-origin:0 0}
+.eprev [data-id]{cursor:pointer}
+.ehint{text-align:center;color:var(--mute);font-size:13.5px;margin:0 0 14px}
+.fld{max-width:720px;margin:0 auto 16px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.fld.hit{border-color:var(--co);box-shadow:0 0 0 2px var(--co)}
+.fld label{display:block;font-weight:700;font-size:14.5px;margin-bottom:6px}
+.fld label span{font-weight:400;color:var(--mute)}
+.fld textarea{width:100%;min-height:48px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;line-height:1.5;resize:none;overflow:hidden}
+.tgrid{overflow-x:auto}
+.tgrid table{border-collapse:collapse}
+.tgrid td{padding:3px;vertical-align:top}
+.tgrid textarea{min-width:120px;min-height:44px;font-size:15px}
+.empty{max-width:720px;margin:20px auto;color:var(--mute);text-align:center}
+</style>
+<div class="ov ed" id="ed" hidden role="dialog" aria-modal="true" aria-labelledby="etitle">
+  <div class="etop">
+    <h2 id="etitle">글 고치기</h2>
+    <button class="btn quiet" id="eCancel" type="button">취소</button>
+    <button class="btn primary" id="eApply" type="button">반영</button>
+  </div>
+  <div class="ebody" id="ebody"></div>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:60;background:rgb(0 0 0/.42);display:flex;align-items:flex-end;justify-content:center}
+.sheet .box{width:min(520px,100%);background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px 22px;display:flex;flex-direction:column;gap:8px}
+@media(min-width:600px){.sheet{align-items:center}.sheet .box{border-radius:18px}}
+.sheet h3{margin:0 0 4px;font-size:17px}
+.sheet .msg{margin:0 0 6px;color:var(--mute)}
+.sheet .box>button{justify-content:flex-start}
+.sheet .row{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;z-index:80;max-width:min(92vw,560px);padding:12px 18px;border-radius:12px;background:#1d1210;color:#fff;font-size:15px;box-shadow:0 6px 24px rgb(0 0 0/.3);transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.busy{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgb(255 255 255/.55)}
+:root[data-theme=dark] .busy{background:rgb(0 0 0/.45)}
+.busy div{padding:14px 20px;border-radius:12px;background:var(--card);box-shadow:0 6px 24px rgb(0 0 0/.2);font-weight:700}
+</style>
+<div class="sheet" id="menu" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+    <h3 id="mtitle"></h3>
+    <button class="btn quiet" data-a="view" type="button">크게 보기</button>
+    <button class="btn quiet" data-a="up" type="button">앞으로 옮기기</button>
+    <button class="btn quiet" data-a="down" type="button">뒤로 옮기기</button>
+    <button class="btn quiet" data-a="dup" type="button">바로 뒤에 복제</button>
+    <button class="btn quiet" data-a="jpg" type="button">이 장만 JPG 저장</button>
+    <button class="btn quiet" data-a="del" type="button" style="color:var(--red)">이 장 지우기</button>
+    <button class="btn" data-a="x" type="button" style="justify-content:center">닫기</button>
+  </div>
+</div>
+<div class="sheet" id="dlg" hidden>
+  <div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dmsg">
+    <p class="msg" id="dmsg" style="color:var(--ink);font-size:16px"></p>
+    <div class="row"><button class="btn quiet" id="dNo" type="button">취소</button><button class="btn primary" id="dYes" type="button">확인</button></div>
+  </div>
+</div>
+<div class="busy" id="busy" hidden><div id="busyMsg">처리 중…</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/pptxtojson.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const NS = {
+  p: 'http://schemas.openxmlformats.org/presentationml/2006/main',
+  a: 'http://schemas.openxmlformats.org/drawingml/2006/main',
+  r: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+  rel: 'http://schemas.openxmlformats.org/package/2006/relationships',
+  ct: 'http://schemas.openxmlformats.org/package/2006/content-types',
+  p14: 'http://schemas.microsoft.com/office/powerpoint/2010/main'
+};
+const T_SLIDE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide';
+const T_LAYOUT = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout';
+const T_IMAGE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
+const CT_SLIDE = 'application/vnd.openxmlformats-officedocument.presentationml.slide+xml';
+const MIME = {pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', ppsx: 'application/vnd.openxmlformats-officedocument.presentationml.slideshow', potx: 'application/vnd.openxmlformats-officedocument.presentationml.template'};
+const FB = "'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans KR','Noto Sans CJK KR',sans-serif";
+const PAL = ['#4472C4', '#ED7D31', '#A5A5A5', '#FFC000', '#5B9BD5', '#70AD47', '#264478', '#9E480E', '#636363', '#997300'];
+const QUAL = {kakao: {w: 1280, q: .85}, std: {w: 1920, q: .9}, sharp: {w: 2880, q: .92}};
+const BLANK = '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';
+
+const S = {name: '', ext: 'pptx', zip: null, bytes: null, deck: null, slides: [], undo: [], dirty: false, main: '', pres: null, presRels: null, presRelsPath: ''};
+let DL = null;
+const IN_CLAUDE = (() => { try { return !!(window.claude && typeof window.claude.use === 'function'); } catch (e) { return false; } })();
+if (IN_CLAUDE) { try { window.claude.use('downloads').then(x => { DL = x; }).catch(() => {}); } catch (e) {} }
+let canShareFiles = false;
+try { canShareFiles = !IN_CLAUDE && !!(navigator.canShare && navigator.canShare({files: [new File(['x'], 'a.jpg', {type: 'image/jpeg'})]})); } catch (e) {}
+document.querySelectorAll('.shr').forEach(b => b.hidden = !canShareFiles);
+
+/* ---------- 작은 도구 ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const kb = n => n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ab = u8 => (u8.byteOffset === 0 && u8.byteLength === u8.buffer.byteLength) ? u8.buffer : u8.slice().buffer;
+const DP = new DOMParser(), XS = new XMLSerializer();
+const px = s => DP.parseFromString(s, 'application/xml');
+const sx = d => { let s = XS.serializeToString(d); if (!s.startsWith('<?xml')) s = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n' + s; return s; };
+const kids = (el, ns, ln) => [...el.children].filter(c => c.localName === ln && c.namespaceURI === ns);
+const kid = (el, ns, ln) => kids(el, ns, ln)[0] || null;
+const rels = d => d ? [...d.getElementsByTagNameNS(NS.rel, 'Relationship')] : [];
+const dirOf = p => p.slice(0, p.lastIndexOf('/') + 1);
+const relsOf = p => p === '' ? '_rels/.rels' : dirOf(p) + '_rels/' + p.slice(p.lastIndexOf('/') + 1) + '.rels';
+function resolve(base, t) {
+  try { t = decodeURIComponent(t); } catch (e) {}
+  if (t.startsWith('/')) return t.slice(1);
+  const out = [];
+  for (const x of (dirOf(base) + t).split('/')) { if (x === '..') out.pop(); else if (x !== '.' && x !== '') out.push(x); }
+  return out.join('/');
+}
+function relTarget(from, to) {
+  const a = dirOf(from).split('/').filter(Boolean), b = to.split('/');
+  let i = 0; while (i < a.length && i < b.length - 1 && a[i] === b[i]) i++;
+  return '../'.repeat(a.length - i) + b.slice(i).join('/');
+}
+function zfile(path) {
+  if (S.zip.file(path)) return S.zip.file(path);
+  const lo = path.toLowerCase(), hit = Object.keys(S.zip.files).find(n => n.toLowerCase() === lo);
+  return hit ? S.zip.file(hit) : null;
+}
+async function rx(path) { const f = zfile(path); return f ? px(await f.async('string')) : null; }
+const put = (path, data) => S.zip.file(path, data, {createFolders: false});
+function wx(path, doc) { put(path, sx(doc)); }
+function freeName(prefix, ext) {
+  const have = new Set(Object.keys(S.zip.files).map(n => n.toLowerCase()));
+  let n = 1; while (have.has((prefix + n + ext).toLowerCase())) n++;
+  return prefix + n + ext;
+}
+function newRid(doc) { const ids = new Set(rels(doc).map(r => r.getAttribute('Id'))); let n = 1; while (ids.has('rId' + n)) n++; return 'rId' + n; }
+function addRel(doc, type, target) {
+  const r = doc.createElementNS(NS.rel, 'Relationship'), id = newRid(doc);
+  r.setAttribute('Id', id); r.setAttribute('Type', type); r.setAttribute('Target', target);
+  doc.documentElement.appendChild(r); return id;
+}
+async function ctDoc() { return rx('[Content_Types].xml'); }
+function ctOverride(ct, part, type) {
+  const o = ct.createElementNS(NS.ct, 'Override'); o.setAttribute('PartName', '/' + part); o.setAttribute('ContentType', type); ct.documentElement.appendChild(o);
+}
+function ctDefault(ct, ext, type) {
+  if ([...ct.getElementsByTagNameNS(NS.ct, 'Default')].some(d => d.getAttribute('Extension').toLowerCase() === ext)) return;
+  const d = ct.createElementNS(NS.ct, 'Default'); d.setAttribute('Extension', ext); d.setAttribute('ContentType', type); ct.documentElement.prepend(d);
+}
+
+let tt;
+function toast(m, ms) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms || 2800); }
+function busy(m) { $('#busyMsg').textContent = m || '처리 중…'; $('#busy').hidden = !m; }
+function ask(msg, yes) {
+  return new Promise(res => {
+    $('#dmsg').textContent = msg; $('#dYes').textContent = yes || '확인'; $('#dlg').hidden = false; $('#dYes').focus();
+    const done = v => { $('#dlg').hidden = true; $('#dYes').onclick = $('#dNo').onclick = null; res(v); };
+    $('#dYes').onclick = () => done(true); $('#dNo').onclick = () => done(false);
+  });
+}
+
+/* ---------- 저장·보내기 ---------- */
+async function saveFile(name, blob) {
+  if (IN_CLAUDE) {
+    if (!DL) { toast('저장 기능을 준비 중이에요. 잠시 뒤 다시 눌러 주세요'); return; }
+    try { await DL.save({filename: name, data: blob}); toast('저장했어요'); }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') return;
+      toast(c === 'host_unavailable' ? '이 앱에서는 저장이 안 돼요. 브라우저나 PC에서 열어 저장해 주세요' : c === 'rate_limited' ? '잠시 뒤 다시 눌러 주세요' : '저장하지 못했어요');
+    }
+    return;
+  }
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+  toast('저장했어요 · 다운로드 폴더를 확인하세요');
+}
+async function shareFiles(files, title) {
+  try {
+    if (!navigator.canShare({files})) { toast('한 번에 보내기엔 많아요. 저장한 뒤 보내 주세요'); return; }
+    await navigator.share({files, title});
+  } catch (e) { if (e && e.name !== 'AbortError') toast('보내지 못했어요. 저장한 뒤 카톡에서 파일로 보내 주세요'); }
+}
+
+/* ---------- 파일 구조 읽기 ---------- */
+async function readStructure() {
+  const root = await rx('_rels/.rels');
+  let main = 'ppt/presentation.xml';
+  for (const r of rels(root)) if (/\/officeDocument$/.test(r.getAttribute('Type'))) main = resolve('', r.getAttribute('Target'));
+  S.main = main; S.pres = await rx(main);
+  if (!S.pres) throw new Error('nopres');
+  S.presRelsPath = relsOf(main); S.presRels = await rx(S.presRelsPath);
+  const byId = {}; rels(S.presRels).forEach(r => byId[r.getAttribute('Id')] = r);
+  const lst = S.pres.getElementsByTagNameNS(NS.p, 'sldIdLst')[0];
+  S.slides = lst ? kids(lst, NS.p, 'sldId').map(el => {
+    const rid = el.getAttributeNS(NS.r, 'id'), r = byId[rid];
+    return {el, rid, id: el.getAttribute('id'), path: r ? resolve(main, r.getAttribute('Target')) : ''};
+  }).filter(s => s.path) : [];
+  const ss = S.slides.map(s => zfile(s.path));
+  S.hidden = await Promise.all(ss.map(async f => f ? /<p:sld[^>]*\sshow="(0|false)"/.test((await f.async('string')).slice(0, 600)) : false));
+}
+
+async function reparse() {
+  S.deck = await pptxtojson.parse(ab(S.bytes), {imageMode: 'base64'});
+  renderGrid(); renderMeta();
+  if (!$('#vw').hidden) showView(Math.min(V.i, S.deck.slides.length - 1));
+}
+
+async function loadBytes(bytes, name, opt) {
+  opt = opt || {};
+  busy('여는 중…');
+  try {
+    S.zip = await JSZip.loadAsync(bytes);
+    S.bytes = bytes; S.undo = []; S.dirty = !!opt.dirty; S.isNew = !!opt.isNew; S.saved = false;
+    S.name = name; S.ext = (name.match(/\.(pptx|ppsx|potx)$/i) || [, 'pptx'])[1].toLowerCase();
+    S.size0 = bytes.length;
+    await readStructure();
+    await reparse();
+    $('#start').hidden = true; $('#home').hidden = true; $('#deck').hidden = false;
+    resetConv(); setTab('edit');
+    window.scrollTo({top: 0});
+  } catch (e) {
+    console.error(e);
+    toast('이 파일은 열 수 없어요. 파워포인트에서 PPTX로 다시 저장해 보세요', 4000);
+  } finally { busy(''); }
+}
+
+async function openFile(f) {
+  if (!f) return;
+  if (S.dirty && !(await ask('지금 고친 내용이 아직 저장 안 됐어요. 다른 파일을 열까요?', '열기'))) return;
+  const head = new Uint8Array(await f.slice(0, 8).arrayBuffer());
+  if (head[0] === 0xD0 && head[1] === 0xCF) { toast('옛 PPT(.ppt) 형식이에요. 파워포인트·한쇼에서 PPTX로 저장한 뒤 열어 주세요', 4500); return; }
+  if (!(head[0] === 0x50 && head[1] === 0x4B)) { toast('PPTX 파일이 아니에요', 3500); return; }
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  let name = f.name || '발표자료.pptx'; if (!/\.(pptx|ppsx|potx)$/i.test(name)) name = name.replace(/\.[^.]*$/, '') + '.pptx';
+  await loadBytes(bytes, name);
+}
+
+async function commit(msg) {
+  S.undo.push(S.bytes); if (S.undo.length > (S.bytes.length > 25e6 ? 3 : 12)) S.undo.shift();
+  S.bytes = await S.zip.generateAsync({type: 'uint8array', compression: 'STORE'});
+  S.dirty = true; S.saved = false;
+  await readStructure(); await reparse(); resetConv();
+  if (msg) toast(msg);
+}
+async function undo() {
+  const b = S.undo.pop(); if (!b) return;
+  busy('되돌리는 중…');
+  try { S.bytes = b; S.zip = await JSZip.loadAsync(b); S.dirty = S.undo.length > 0 || S.dirty; await readStructure(); await reparse(); resetConv(); toast('한 단계 되돌렸어요'); }
+  finally { busy(''); }
+}
+function renderMeta() {
+  const n = S.deck.slides.length, hid = (S.hidden || []).filter(Boolean).length;
+  $('#fname').textContent = S.name;
+  $('#ftag').textContent = S.ext.toUpperCase();
+  $('#fmeta').innerHTML = `슬라이드 <span class="num">${n}</span>장` + (hid ? ` (숨김 ${hid})` : '') + ` · ${kb(S.size0)}` + (S.dirty ? ' · <b>고친 내용 있음</b>' : '');
+  $('#undo').disabled = !S.undo.length;
+}
+
+/* ---------- 슬라이드 그리기 ---------- */
+const ALLOWED = new Set(['P', 'SPAN', 'UL', 'OL', 'LI', 'BR', 'SUB', 'SUP', 'B', 'I', 'U', 'S', 'STRONG', 'EM', 'A', 'DIV']);
+function clean(html) {
+  const t = document.createElement('template'); t.innerHTML = html;
+  const walk = n => {
+    for (const c of [...n.children]) {
+      if (!ALLOWED.has(c.tagName)) { c.replaceWith(document.createTextNode(c.textContent)); continue; }
+      for (const at of [...c.attributes]) if (at.name !== 'style' && !at.name.startsWith('data-')) c.removeAttribute(at.name);
+      const st = c.getAttribute('style'); if (st && /url\(|expression/i.test(st)) c.setAttribute('style', st.replace(/url\([^)]*\)/gi, 'none'));
+      walk(c);
+    }
+  };
+  walk(t.content); return t.innerHTML;
+}
+function fixStyle(st, fs) {
+  return st
+    .replace(/font-size:\s*([\d.]+)pt/g, (m, n) => `font-size:${(parseFloat(n) * fs).toFixed(2)}px`)
+    .replace(/(-?\d*\.?\d+)pt\b/g, '$1px')
+    .replace(/font-family:\s*([^;]*)/g, (m, f) => `font-family:'${f.replace(/&quot;|['"]/g, '').trim()}',${FB}`);
+}
+function fixHtml(html, fs) {
+  return clean(html)
+    .replace(/style="([^"]*)"/g, (m, st) => `style="${fixStyle(st, fs)}"`)
+    .replace(/<(p|ul|ol) style="/g, '<$1 style="margin:0;')
+    .replace(/<(p|ul|ol)>/g, '<$1 style="margin:0">');
+}
+let gid = 0;
+function fillCss(f) {
+  if (!f) return '';
+  if (f.type === 'color') return `background:${f.value};`;
+  if (f.type === 'gradient') { const v = f.value; const st = (v.colors || []).map(c => `${c.color} ${parseFloat(c.pos) || 0}%`).join(','); return st ? (v.path === 'line' ? `background:linear-gradient(${(v.rot || 0) + 90}deg,${st});` : `background:radial-gradient(circle,${st});`) : ''; }
+  if (f.type === 'image' && f.value && f.value.base64) return `background:url("${f.value.base64}") center/100% 100% no-repeat;`;
+  if (f.type === 'pattern') return `background:${f.value.foregroundColor || f.value.backgroundColor};`;
+  return '';
+}
+function box(e, layout) {
+  const d = document.createElement('div');
+  const tf = []; if (e.rotate) tf.push(`rotate(${e.rotate}deg)`);
+  d.style.cssText = `position:absolute;left:${e.left}px;top:${e.top}px;width:${e.width}px;height:${e.height}px;` + (tf.length ? `transform:${tf.join(' ')};` : '');
+  if (e.id && !layout) d.dataset.id = e.id;
+  return d;
+}
+function svgFill(f, defs) {
+  if (!f) return 'none';
+  if (f.type === 'color') return f.value;
+  if (f.type === 'gradient') {
+    const id = 'g' + (++gid), v = f.value, a = ((v.rot || 0) * Math.PI) / 180;
+    const st = (v.colors || []).map(c => `<stop offset="${parseFloat(c.pos) || 0}%" stop-color="${esc(c.color)}"/>`).join('');
+    defs.push(v.path === 'line'
+      ? `<linearGradient id="${id}" x1="${50 - 50 * Math.cos(a)}%" y1="${50 - 50 * Math.sin(a)}%" x2="${50 + 50 * Math.cos(a)}%" y2="${50 + 50 * Math.sin(a)}%">${st}</linearGradient>`
+      : `<radialGradient id="${id}">${st}</radialGradient>`);
+    return `url(#${id})`;
+  }
+  if (f.type === 'image' && f.value && f.value.base64) {
+    const id = 'g' + (++gid);
+    defs.push(`<pattern id="${id}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${f.value.base64}" width="1" height="1" preserveAspectRatio="none"/></pattern>`);
+    return `url(#${id})`;
+  }
+  if (f.type === 'pattern') return f.value.foregroundColor || 'none';
+  return 'none';
+}
+function textLayer(e) {
+  if (!e.content) return null;
+  const ins = e.textInset || {l: 7.2, t: 3.6, r: 7.2, b: 3.6};
+  let fs = e.autoFit && e.autoFit.fontScale ? e.autoFit.fontScale : 100; fs = fs > 1 ? fs / 100 : fs;
+  const t = document.createElement('div');
+  const just = {up: 'flex-start', mid: 'center', down: 'flex-end'}[e.vAlign] || 'flex-start';
+  const vert = e.isVertical || /vert/i.test(e.textDirection || '');
+  t.style.cssText = `position:absolute;inset:0;display:flex;flex-direction:column;justify-content:${just};padding:${ins.t}px ${ins.r}px ${ins.b}px ${ins.l}px;word-break:keep-all;overflow-wrap:anywhere;` + (vert ? 'writing-mode:vertical-rl;' : '') + (e.textDirection === 'vert270' ? 'transform:rotate(180deg);' : '');
+  t.innerHTML = '<div>' + fixHtml(e.content, fs) + '</div>';
+  return t;
+}
+function shapeNode(e, layout) {
+  const d = box(e, layout);
+  const flip = (e.isFlipH ? ' scaleX(-1)' : '') + (e.isFlipV ? ' scaleY(-1)' : '');
+  const bw = e.borderWidth || 0, dash = e.borderStrokeDasharray && e.borderStrokeDasharray !== '0' ? e.borderStrokeDasharray : '';
+  if (e.type === 'shape' && e.path) {
+    const vb = e.pathViewBox || {x: 0, y: 0, width: e.width, height: e.height};
+    const defs = [];
+    const fill = e.strokeOnly ? 'none' : svgFill(e.fill, defs);
+    let mk = '';
+    const mark = (end, id) => { if (!end || end.type === 'none') return ''; defs.push(`<marker id="${id}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="${end.width === 'lg' ? 5 : end.width === 'sm' ? 2.5 : 3.5}" markerHeight="${end.length === 'lg' ? 5 : end.length === 'sm' ? 2.5 : 3.5}" orient="auto-start-reverse"><path d="${end.type === 'oval' ? 'M5 0A5 5 0 1 1 5 10A5 5 0 1 1 5 0Z' : end.type === 'diamond' ? 'M5 0L10 5L5 10L0 5Z' : 'M0 0L10 5L0 10Z'}" fill="${esc(e.borderColor || '#000')}"/></marker>`); return id; };
+    const ms = mark(e.headEnd, 'm' + (++gid)), me = mark(e.tailEnd, 'm' + (++gid));
+    if (ms) mk += ` marker-start="url(#${ms})"`; if (me) mk += ` marker-end="url(#${me})"`;
+    const sh = e.shadow ? `filter:drop-shadow(${e.shadow.h}px ${e.shadow.v}px ${e.shadow.blur}px ${e.shadow.color});` : '';
+    const stroke = bw > 0 ? `stroke="${esc(e.borderColor || '#000')}" stroke-width="${bw}"${dash ? ` stroke-dasharray="${esc(dash)}"` : ''}` : 'stroke="none"';
+    d.insertAdjacentHTML('beforeend', `<svg xmlns="http://www.w3.org/2000/svg" width="${e.width}" height="${e.height}" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}" preserveAspectRatio="none" style="position:absolute;left:0;top:0;overflow:visible;${flip ? 'transform:' + flip + ';' : ''}${sh}"><defs>${defs.join('')}</defs><path d="${esc(e.path)}" fill="${fill}" ${stroke} vector-effect="non-scaling-stroke"${mk}/></svg>`);
+  } else {
+    d.style.cssText += fillCss(e.fill) + (bw > 0 ? `border:${bw}px ${e.borderType || 'solid'} ${e.borderColor};` : '') + (e.shadow ? `box-shadow:${e.shadow.h}px ${e.shadow.v}px ${e.shadow.blur}px ${e.shadow.color};` : '');
+  }
+  const t = textLayer(e); if (t) d.appendChild(t);
+  return d;
+}
+function imgNode(e, layout) {
+  const d = box(e, layout); d.style.overflow = 'hidden';
+  if (/ellipse/.test(e.geom || '')) d.style.borderRadius = '50%';
+  else if (/roundRect/.test(e.geom || '')) d.style.borderRadius = Math.min(e.width, e.height) * .12 + 'px';
+  if (e.borderWidth > 0) d.style.boxShadow = `inset 0 0 0 ${e.borderWidth}px ${e.borderColor}`;
+  const src = e.base64 || '';
+  if (!src || /^data:image\/(x-)?(emf|wmf|x-emf|x-wmf)|^data:application/i.test(src) || /\.(emf|wmf)$/i.test(e.ref || '')) {
+    d.style.cssText += 'background:repeating-linear-gradient(45deg,#f1f1f1 0 8px,#e6e6e6 8px 16px);display:grid;place-items:center;color:#888;font:14px sans-serif';
+    d.textContent = '그림(미리보기 안 됨)'; return d;
+  }
+  const r = e.rect || {}, l = (r.l || 0) / 100, t = (r.t || 0) / 100, rr = (r.r || 0) / 100, b = (r.b || 0) / 100;
+  const iw = e.width / Math.max(.01, 1 - l - rr), ih = e.height / Math.max(.01, 1 - t - b);
+  const im = document.createElement('img'); im.src = src; im.alt = ''; im.draggable = false;
+  const flip = (e.isFlipH ? ' scaleX(-1)' : '') + (e.isFlipV ? ' scaleY(-1)' : '');
+  im.style.cssText = `position:absolute;left:${-l * iw}px;top:${-t * ih}px;width:${iw}px;height:${ih}px;max-width:none;` + (flip ? `transform:${flip};` : '');
+  d.appendChild(im);
+  if (e.borderWidth > 0) { const o = document.createElement('div'); o.style.cssText = `position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 ${e.borderWidth}px ${e.borderColor}`; d.appendChild(o); }
+  return d;
+}
+function tableNode(e, layout) {
+  const d = box(e, layout);
+  const rows = e.data || [];
+  const anyBorder = rows.some(r => r.some(c => c.borders && Object.keys(c.borders).length)) || (e.borders && Object.keys(e.borders).length);
+  const cols = (e.colWidths || []).map(w => `<col style="width:${w}px">`).join('');
+  let h = `<table style="border-collapse:collapse;table-layout:fixed;width:${e.width}px">${cols}`;
+  rows.forEach((r, ri) => {
+    h += `<tr style="height:${(e.rowHeights || [])[ri] || 0}px">`;
+    r.forEach(c => {
+      if (c.hMerge || c.vMerge) return;
+      const b = c.borders || {};
+      const side = s => b[s] ? `border-${s}:${b[s].borderWidth || 1}px ${b[s].borderType || 'solid'} ${b[s].borderColor || '#000'};` : (anyBorder ? '' : `border-${s}:1px solid #c8c8c8;`);
+      const st = (c.fillColor ? `background:${c.fillColor};` : '') + (c.fontColor ? `color:${c.fontColor};` : '') + (c.fontBold ? 'font-weight:700;' : '') +
+        `vertical-align:${{mid: 'middle', down: 'bottom'}[c.vAlign] || 'top'};padding:3.6px 7.2px;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;` + ['top', 'bottom', 'left', 'right'].map(side).join('');
+      h += `<td${c.rowSpan > 1 ? ` rowspan="${c.rowSpan}"` : ''}${c.colSpan > 1 ? ` colspan="${c.colSpan}"` : ''} style="${st}">${fixHtml(c.text || '', 1)}</td>`;
+    });
+    h += '</tr>';
+  });
+  d.innerHTML = h + '</table>';
+  return d;
+}
+function chartNode(e, layout) {
+  const d = box(e, layout);
+  d.innerHTML = chartSvg(e);
+  return d;
+}
+function chartSvg(e) {
+  const W = e.width, H = e.height, fsz = Math.max(8, Math.min(14, H / 24));
+  const col = (i, c) => c || (e.colors && e.colors[i]) || PAL[i % PAL.length];
+  const svg = inner => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;left:0;top:0;font-family:${FB};font-size:${fsz}px">${inner}</svg>`;
+  const ph = msg => svg(`<rect x="1" y="1" width="${W - 2}" height="${H - 2}" fill="#fafafa" stroke="#ddd"/><text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#999">${msg}</text>`);
+  let ser = [];
+  if (e.chartType === 'comboChart') (e.groups || []).forEach(g => (g.data || []).forEach(s => ser.push({...s, t: g.chartType, barDir: g.barDir, grouping: g.grouping, colors: g.colors})));
+  else ser = (e.data || []).map(s => ({...s, t: e.chartType, barDir: e.barDir, grouping: e.grouping}));
+  ser.forEach((s, i) => s.c = col(i));
+  if (!ser.length) return ph('차트');
+  const base = t => String(t || '').replace('3D', '');
+  if (/^(pie|doughnut)Chart$/.test(base(ser[0].t))) {
+    const s = ser[0], vals = (s.values || []).map(v => Math.max(0, +v.y || 0)), sum = vals.reduce((a, b) => a + b, 0) || 1;
+    const leg = vals.length * (fsz * 1.6), R = Math.min(W * .42, (H - leg) / 2 - 6), cx = W / 2, cy = R + 6;
+    if (R < 8) return ph('차트');
+    let a0 = -Math.PI / 2, out = '';
+    vals.forEach((v, i) => {
+      const a1 = a0 + v / sum * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0, c = (e.colors && e.colors[i]) || PAL[i % PAL.length];
+      out += vals.length === 1 ? `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${c}"/>` : `<path d="M${cx} ${cy}L${cx + R * Math.cos(a0)} ${cy + R * Math.sin(a0)}A${R} ${R} 0 ${big} 1 ${cx + R * Math.cos(a1)} ${cy + R * Math.sin(a1)}Z" fill="${c}" stroke="#fff"/>`;
+      const am = (a0 + a1) / 2; if (v / sum > .04) out += `<text x="${cx + R * .7 * Math.cos(am)}" y="${cy + R * .7 * Math.sin(am)}" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-weight="700">${Math.round(v / sum * 100)}%</text>`;
+      a0 = a1;
+    });
+    if (/doughnut/.test(s.t)) out += `<circle cx="${cx}" cy="${cy}" r="${R * .5}" fill="#fff"/>`;
+    (s.values || []).forEach((v, i) => { const y = cy + R + 10 + i * fsz * 1.6; out += `<rect x="${W / 2 - 60}" y="${y}" width="${fsz}" height="${fsz}" fill="${(e.colors && e.colors[i]) || PAL[i % PAL.length]}"/><text x="${W / 2 - 60 + fsz * 1.5}" y="${y + fsz * .85}">${esc((s.xlabels || {})[v.x] ?? v.x)}</text>`; });
+    return svg(out);
+  }
+  if (!ser.every(s => /^(bar|line|area)Chart$/.test(base(s.t)))) return ph('차트(미리보기 제한)');
+  const cats = (ser[0].values || []).map(v => (ser[0].xlabels || {})[v.x] ?? v.x);
+  const n = cats.length; if (!n) return ph('차트');
+  const horiz = ser.some(s => base(s.t) === 'barChart' && s.barDir === 'bar');
+  const stacked = ser.some(s => /stacked/i.test(s.grouping || ''));
+  const bars = ser.filter(s => base(s.t) === 'barChart'), lines = ser.filter(s => base(s.t) !== 'barChart');
+  let lo = 0, hi = 0;
+  for (let k = 0; k < n; k++) {
+    if (stacked && bars.length) { let p = 0, m = 0; bars.forEach(s => { const y = +((s.values[k] || {}).y) || 0; if (y >= 0) p += y; else m += y; }); hi = Math.max(hi, p); lo = Math.min(lo, m); }
+    ser.forEach(s => { const y = +((s.values[k] || {}).y) || 0; hi = Math.max(hi, y); lo = Math.min(lo, y); });
+  }
+  if (hi === lo) hi = lo + 1;
+  const raw = (hi - lo) / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw) || raw;
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const legH = ser.length > 1 ? fsz * 2 : 0;
+  const L = horiz ? Math.min(W * .3, fsz * 6) : fsz * 4, R = 10, Tp = 10, B = fsz * 2.2 + legH;
+  const pw = W - L - R, phh = H - Tp - B;
+  const vpx = v => horiz ? L + (v - lo) / (hi - lo) * pw : Tp + phh - (v - lo) / (hi - lo) * phh;
+  const band = (horiz ? phh : pw) / n;
+  const cpos = k => (horiz ? Tp : L) + band * (k + .5);
+  let out = '';
+  for (let v = lo; v <= hi + step / 2; v += step) {
+    const p = vpx(v), lab = Math.abs(v) >= 1000 ? Math.round(v).toLocaleString() : +v.toFixed(2);
+    out += horiz ? `<line x1="${p}" y1="${Tp}" x2="${p}" y2="${Tp + phh}" stroke="#e3e3e3"/><text x="${p}" y="${Tp + phh + fsz * 1.3}" text-anchor="middle" fill="#666">${lab}</text>`
+      : `<line x1="${L}" y1="${p}" x2="${L + pw}" y2="${p}" stroke="#e3e3e3"/><text x="${L - 4}" y="${p + fsz * .35}" text-anchor="end" fill="#666">${lab}</text>`;
+  }
+  cats.forEach((c, k) => { const p = cpos(k); out += horiz ? `<text x="${L - 4}" y="${p + fsz * .35}" text-anchor="end" fill="#444">${esc(c)}</text>` : `<text x="${p}" y="${Tp + phh + fsz * 1.3}" text-anchor="middle" fill="#444">${esc(c)}</text>`; });
+  const z = vpx(Math.max(lo, Math.min(0, hi)));
+  if (bars.length) {
+    const gw = band * .7, bw = stacked ? gw : gw / bars.length;
+    for (let k = 0; k < n; k++) {
+      let pos = 0, neg = 0;
+      bars.forEach((s, j) => {
+        const y = +((s.values[k] || {}).y) || 0;
+        let a, b2;
+        if (stacked) { if (y >= 0) { a = pos; pos += y; b2 = pos; } else { a = neg; neg += y; b2 = neg; } } else { a = 0; b2 = y; }
+        const p1 = vpx(a), p2 = vpx(b2), off = cpos(k) - gw / 2 + (stacked ? 0 : j * bw);
+        out += horiz ? `<rect x="${Math.min(p1, p2)}" y="${off}" width="${Math.abs(p2 - p1)}" height="${bw}" fill="${s.c}"/>` : `<rect x="${off}" y="${Math.min(p1, p2)}" width="${bw}" height="${Math.abs(p2 - p1)}" fill="${s.c}"/>`;
+      });
+    }
+  }
+  lines.forEach(s => {
+    const pts = (s.values || []).map((v, k) => [cpos(k), vpx(+v.y || 0)]);
+    if (base(s.t) === 'areaChart') out += `<path d="M${pts[0][0]} ${z}L${pts.map(p => p.join(' ')).join('L')}L${pts[pts.length - 1][0]} ${z}Z" fill="${s.c}" opacity=".75"/>`;
+    else out += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.5"/>` + pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${s.c}"/>`).join('');
+  });
+  out += horiz ? `<line x1="${z}" y1="${Tp}" x2="${z}" y2="${Tp + phh}" stroke="#999"/>` : `<line x1="${L}" y1="${z}" x2="${L + pw}" y2="${z}" stroke="#999"/>`;
+  if (ser.length > 1) { let x = L; const y = H - fsz * .8; ser.forEach(s => { out += `<rect x="${x}" y="${y - fsz * .8}" width="${fsz}" height="${fsz}" fill="${s.c}"/><text x="${x + fsz * 1.4}" y="${y}">${esc(s.key)}</text>`; x += fsz * 2.5 + String(s.key).length * fsz * .9; }); }
+  return svg(out);
+}
+function elNode(e, layout) {
+  switch (e.type) {
+    case 'text': case 'shape': return shapeNode(e, layout);
+    case 'image': return imgNode(e, layout);
+    case 'table': return tableNode(e, layout);
+    case 'chart': return chartNode(e, layout);
+    case 'group': case 'diagram': {
+      const d = box(e, layout);
+      const flip = (e.isFlipH ? ' scaleX(-1)' : '') + (e.isFlipV ? ' scaleY(-1)' : '');
+      if (flip) d.style.transform = (d.style.transform || '') + flip;
+      for (const c of sortEls(e.elements || [])) d.appendChild(elNode(c, layout));
+      return d;
+    }
+    case 'math': {
+      if (e.picBase64) return imgNode({...e, base64: e.picBase64, type: 'image'}, layout);
+      const d = box(e, layout); d.textContent = e.text || ''; return d;
+    }
+    case 'video': case 'audio': {
+      const d = box(e, layout); d.style.cssText += 'background:#222;color:#fff;display:grid;place-items:center;font:16px sans-serif;border-radius:6px'; d.textContent = e.type === 'video' ? '▶ 동영상' : '♪ 소리'; return d;
+    }
+  }
+  return box(e, layout);
+}
+const sortEls = a => [...a].sort((x, y) => (x.order ?? 0) - (y.order ?? 0));
+function slideEl(i, abs) {
+  const sl = S.deck.slides[i], W = S.deck.size.width, H = S.deck.size.height;
+  const root = document.createElement('div');
+  root.style.cssText = `position:${abs ? 'absolute;left:0;top:0' : 'relative'};width:${W}px;height:${H}px;overflow:hidden;background:#fff;color:#000;font-family:${FB};font-size:18px;line-height:1.2;text-align:left;` + fillCss(sl.fill);
+  for (const e of sortEls(sl.layoutElements || [])) root.appendChild(elNode(e, true));
+  for (const e of sortEls(sl.elements || [])) root.appendChild(elNode(e, false));
+  return root;
+}
+
+/* ---------- 목록 ---------- */
+let io = null;
+const ro = new ResizeObserver(() => fitAll());
+function fitHost(host) { const el = host.firstElementChild; if (el && S.deck) el.style.transform = `scale(${host.clientWidth / S.deck.size.width})`; }
+function fitAll() { document.querySelectorAll('.th,.eprev').forEach(fitHost); }
+function renderGrid() {
+  const g = $('#grid'), W = S.deck.size.width, H = S.deck.size.height;
+  if (io) io.disconnect();
+  io = new IntersectionObserver(ents => ents.forEach(en => {
+    if (!en.isIntersecting) return;
+    const host = en.target; io.unobserve(host);
+    host.replaceChildren(slideEl(+host.dataset.i, true)); fitHost(host);
+  }), {rootMargin: '600px'});
+  g.innerHTML = S.deck.slides.map((s, i) => `<div class="card"><div class="th" data-i="${i}" style="aspect-ratio:${W}/${H}" role="button" tabindex="0" aria-label="${i + 1}쪽 크게 보기"></div><div class="ch"><span class="n">${i + 1}</span>${S.hidden && S.hidden[i] ? '<span class="hid">숨김</span>' : ''}<button class="sbtn ed" type="button" data-ed="${i}">글 고치기</button><button class="sbtn" type="button" data-mn="${i}" aria-label="${i + 1}쪽 더 보기">⋯</button></div></div>`).join('');
+  g.querySelectorAll('.th').forEach(h => io.observe(h));
+  ro.observe(g);
+}
+$('#grid').addEventListener('click', e => {
+  const th = e.target.closest('.th'); if (th) { openView(+th.dataset.i); return; }
+  const ed = e.target.closest('[data-ed]'); if (ed) { openEditor(+ed.dataset.ed); return; }
+  const mn = e.target.closest('[data-mn]'); if (mn) openMenu(+mn.dataset.mn);
+});
+$('#grid').addEventListener('keydown', e => { const th = e.target.closest('.th'); if (th && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openView(+th.dataset.i); } });
+
+let MI = 0;
+function openMenu(i) {
+  MI = i; $('#mtitle').textContent = `${i + 1}쪽`;
+  $('#menu [data-a=up]').disabled = i === 0;
+  $('#menu [data-a=down]').disabled = i === S.slides.length - 1;
+  $('#menu').hidden = false; pushOv('menu');
+}
+$('#menu').addEventListener('click', async e => {
+  if (e.target === $('#menu')) { closeOv(); return; }
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a; closeOv();
+  if (a === 'view') openView(MI);
+  else if (a === 'up') await op(() => moveSlide(MI, -1));
+  else if (a === 'down') await op(() => moveSlide(MI, 1));
+  else if (a === 'dup') await op(() => dupSlide(MI));
+  else if (a === 'del') await delSlide(MI);
+  else if (a === 'jpg') await saveOneJpg(MI);
+});
+async function op(fn) {
+  busy('반영 중…');
+  try { await fn(); }
+  catch (e) {
+    console.error(e); toast('반영하지 못했어요. 이 파일에서는 이 기능이 안 될 수 있어요', 4000);
+    try { S.zip = await JSZip.loadAsync(S.bytes); await readStructure(); } catch (e2) {}
+  } finally { busy(''); }
+}
+
+/* ---------- 슬라이드 순서·복제·삭제 ---------- */
+async function moveSlide(i, d) {
+  const j = i + d; if (j < 0 || j >= S.slides.length) return;
+  const a = S.slides[i].el, b = S.slides[j].el;
+  if (d < 0) a.parentNode.insertBefore(a, b); else b.parentNode.insertBefore(b, a);
+  sectionMove(S.slides[i].id, S.slides[j].id, d);
+  wx(S.main, S.pres);
+  await commit(`${i + 1}쪽을 ${j + 1}번째로 옮겼어요`);
+}
+function sectionMove(id, nb, d) {
+  const all = [...S.pres.getElementsByTagNameNS(NS.p14, 'sldId')];
+  const x = all.find(e => e.getAttribute('id') === id), y = all.find(e => e.getAttribute('id') === nb);
+  if (!x || !y) return;
+  if (d < 0) y.before(x); else y.after(x);
+}
+async function delSlide(i) {
+  if (S.slides.length <= 1) { toast('마지막 한 장은 지울 수 없어요'); return; }
+  if (!(await ask(`${i + 1}쪽을 지울까요? 저장하기 전에는 되돌리기로 살릴 수 있어요.`, '지우기'))) return;
+  await op(async () => {
+    const sp = S.slides[i];
+    sp.el.remove();
+    [...S.pres.getElementsByTagNameNS(NS.p14, 'sldId')].filter(e => e.getAttribute('id') === sp.id).forEach(e => e.remove());
+    [...S.pres.getElementsByTagNameNS(NS.p, 'sld')].filter(e => e.getAttributeNS(NS.r, 'id') === sp.rid).forEach(e => e.remove());
+    rels(S.presRels).filter(r => r.getAttribute('Id') === sp.rid).forEach(r => r.remove());
+    for (const o of S.slides) {
+      if (o === sp) continue;
+      const rp = relsOf(o.path), rd = await rx(rp); if (!rd) continue;
+      const dead = rels(rd).filter(r => r.getAttribute('TargetMode') !== 'External' && resolve(o.path, r.getAttribute('Target')).toLowerCase() === sp.path.toLowerCase());
+      if (!dead.length) continue;
+      const doc = await rx(o.path), ids = new Set(dead.map(r => r.getAttribute('Id')));
+      [...doc.getElementsByTagNameNS(NS.a, 'hlinkClick'), ...doc.getElementsByTagNameNS(NS.a, 'hlinkHover')].filter(h => ids.has(h.getAttributeNS(NS.r, 'id'))).forEach(h => h.remove());
+      dead.forEach(r => r.remove()); wx(o.path, doc); wx(rp, rd);
+    }
+    wx(S.main, S.pres); wx(S.presRelsPath, S.presRels);
+    await gc();
+    await commit(`${i + 1}쪽을 지웠어요`);
+  });
+}
+const GC_DIRS = /^ppt\/(slides|notesSlides|charts|embeddings|media|diagrams|tags|ink|comments)\//i;
+async function gc() {
+  const reach = new Set(), q = [''];
+  while (q.length) {
+    const part = q.shift(), d = await rx(relsOf(part));
+    for (const r of rels(d)) {
+      if (r.getAttribute('TargetMode') === 'External') continue;
+      const t = resolve(part, r.getAttribute('Target')).toLowerCase();
+      if (!reach.has(t)) { reach.add(t); q.push(t); }
+    }
+  }
+  const ct = await ctDoc(); let changed = false;
+  for (const n of Object.keys(S.zip.files)) {
+    if (!S.zip.files[n] || S.zip.files[n].dir || n.endsWith('.rels') || !GC_DIRS.test(n) || reach.has(n.toLowerCase())) continue;
+    S.zip.remove(n); changed = true;
+    const rp = relsOf(n); if (zfile(rp)) S.zip.remove(zfile(rp).name);
+    [...ct.getElementsByTagNameNS(NS.ct, 'Override')].filter(o => o.getAttribute('PartName').toLowerCase() === '/' + n.toLowerCase()).forEach(o => o.remove());
+  }
+  if (changed) wx('[Content_Types].xml', ct);
+}
+async function copyDeep(src, ct, seen) {
+  const m = src.match(/^(.*?)(\d*)(\.[^./]+)$/), dst = freeName(m[1], m[3]);
+  put(dst, await zfile(src).async('uint8array'));
+  const ov = [...ct.getElementsByTagNameNS(NS.ct, 'Override')].find(o => o.getAttribute('PartName').toLowerCase() === '/' + src.toLowerCase());
+  if (ov) ctOverride(ct, dst, ov.getAttribute('ContentType'));
+  const rd = await rx(relsOf(src));
+  if (rd) {
+    for (const r of rels(rd)) {
+      if (r.getAttribute('TargetMode') === 'External') continue;
+      const t = resolve(src, r.getAttribute('Target'));
+      if (/^ppt\/(charts|embeddings)\//i.test(t) && zfile(t) && !seen.has(t)) { seen.add(t); const c = await copyDeep(t, ct, seen); r.setAttribute('Target', relTarget(dst, c)); }
+    }
+    put(relsOf(dst), sx(rd));
+  }
+  return dst;
+}
+async function dupSlide(i) {
+  const sp = S.slides[i], ct = await ctDoc();
+  const np = freeName('ppt/slides/slide', '.xml');
+  put(np, await zfile(sp.path).async('uint8array'));
+  const rd = await rx(relsOf(sp.path));
+  if (rd) {
+    for (const r of rels(rd)) {
+      const ty = r.getAttribute('Type') || '';
+      if (/\/(notesSlide|comments)$/.test(ty) || /\/comments$/.test(ty)) { r.remove(); continue; }
+      if (r.getAttribute('TargetMode') === 'External') continue;
+      const t = resolve(sp.path, r.getAttribute('Target'));
+      if (/^ppt\/(charts|embeddings|diagrams)\//i.test(t) && zfile(t)) { const c = await copyDeep(t, ct, new Set([t])); r.setAttribute('Target', relTarget(np, c)); }
+    }
+    put(relsOf(np), sx(rd));
+  }
+  ctOverride(ct, np, CT_SLIDE); wx('[Content_Types].xml', ct);
+  const rid = addRel(S.presRels, T_SLIDE, relTarget(S.main, np));
+  const ids = [...S.pres.getElementsByTagNameNS(NS.p, 'sldId')].map(e => +e.getAttribute('id'));
+  const nid = String(Math.max(255, ...ids) + 1);
+  const el = S.pres.createElementNS(NS.p, 'p:sldId'); el.setAttribute('id', nid); el.setAttributeNS(NS.r, 'r:id', rid);
+  sp.el.after(el);
+  const sec = [...S.pres.getElementsByTagNameNS(NS.p14, 'sldId')].find(e => e.getAttribute('id') === sp.id);
+  if (sec) { const s2 = S.pres.createElementNS(NS.p14, 'p14:sldId'); s2.setAttribute('id', nid); sec.after(s2); }
+  wx(S.main, S.pres); wx(S.presRelsPath, S.presRels);
+  await commit(`${i + 1}쪽을 복제했어요 (${i + 2}쪽)`);
+}
+
+/* ---------- 사진 슬라이드 ---------- */
+async function imgInfo(f) {
+  let bmp; try { bmp = await createImageBitmap(f); } catch (e) { return null; }
+  let w = bmp.width, h = bmp.height, type = f.type, bytes;
+  const keep = /image\/(jpeg|png)/.test(type) && Math.max(w, h) <= 4000;
+  if (keep) bytes = new Uint8Array(await f.arrayBuffer());
+  else {
+    const k = Math.min(1, 3000 / Math.max(w, h)); const c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+    bytes = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', .92))).arrayBuffer());
+    w = c.width; h = c.height; type = 'image/jpeg';
+  }
+  bmp.close && bmp.close();
+  return {bytes, w, h, ext: type === 'image/png' ? 'png' : 'jpeg', type};
+}
+async function blankLayout() {
+  let best = null;
+  for (const r of rels(S.presRels)) {
+    if (!/\/slideMaster$/.test(r.getAttribute('Type'))) continue;
+    const mp = resolve(S.main, r.getAttribute('Target'));
+    for (const lr of rels(await rx(relsOf(mp)))) {
+      if (lr.getAttribute('Type') !== T_LAYOUT) continue;
+      const lp = resolve(mp, lr.getAttribute('Target')), f = zfile(lp); if (!f) continue;
+      const s = (await f.async('string')).slice(0, 800);
+      if (/type="blank"/.test(s)) return lp;
+      best = best || lp;
+    }
+  }
+  return best;
+}
+async function addPhotoSlides(files) {
+  const sz = S.pres.getElementsByTagNameNS(NS.p, 'sldSz')[0], SW = +sz.getAttribute('cx'), SH = +sz.getAttribute('cy');
+  const layout = await blankLayout(); if (!layout) throw new Error('nolayout');
+  const ct = await ctDoc(); let n = 0;
+  for (const f of files) {
+    const im = await imgInfo(f); if (!im) continue;
+    ctDefault(ct, im.ext, im.type);
+    const mp = freeName('ppt/media/image', '.' + im.ext); put(mp, im.bytes);
+    const np = freeName('ppt/slides/slide', '.xml');
+    const k = Math.min(SW / im.w, SH / im.h), cx = Math.round(im.w * k), cy = Math.round(im.h * k), x = Math.round((SW - cx) / 2), y = Math.round((SH - cy) / 2);
+    const nm = esc((f.name || '사진').replace(/\.[^.]*$/, '').slice(0, 60));
+    put(np, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<p:sld xmlns:a="${NS.a}" xmlns:r="${NS.r}" xmlns:p="${NS.p}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr><p:pic><p:nvPicPr><p:cNvPr id="2" name="${nm}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`);
+    put(relsOf(np), `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Relationships xmlns="${NS.rel}"><Relationship Id="rId1" Type="${T_LAYOUT}" Target="${relTarget(np, layout)}"/><Relationship Id="rId2" Type="${T_IMAGE}" Target="${relTarget(np, mp)}"/></Relationships>`);
+    ctOverride(ct, np, CT_SLIDE);
+    const rid = addRel(S.presRels, T_SLIDE, relTarget(S.main, np));
+    let lst = S.pres.getElementsByTagNameNS(NS.p, 'sldIdLst')[0];
+    if (!lst) { lst = S.pres.createElementNS(NS.p, 'p:sldIdLst'); const after = S.pres.getElementsByTagNameNS(NS.p, 'sldMasterIdLst')[0]; after.after(lst); }
+    const ids = [...S.pres.getElementsByTagNameNS(NS.p, 'sldId')].map(e => +e.getAttribute('id'));
+    const el = S.pres.createElementNS(NS.p, 'p:sldId'); el.setAttribute('id', String(Math.max(255, ...ids) + 1)); el.setAttributeNS(NS.r, 'r:id', rid);
+    lst.appendChild(el); n++;
+    const secs = S.pres.getElementsByTagNameNS(NS.p14, 'sldIdLst');
+    if (secs.length) { const s2 = S.pres.createElementNS(NS.p14, 'p14:sldId'); s2.setAttribute('id', el.getAttribute('id')); secs[secs.length - 1].appendChild(s2); }
+    busy(`사진 넣는 중 ${n} / ${files.length}`);
+  }
+  wx('[Content_Types].xml', ct); wx(S.main, S.pres); wx(S.presRelsPath, S.presRels);
+  return n;
+}
+async function newFromPhotos(files) {
+  if (!files.length) return;
+  if (S.dirty && !(await ask('지금 고친 내용이 아직 저장 안 됐어요. 새로 만들까요?', '새로 만들기'))) return;
+  busy('만드는 중…');
+  try {
+    const bin = atob(BLANK), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    S.zip = await JSZip.loadAsync(u8); await readStructure();
+    const mode = $('#psize').value, sz = S.pres.getElementsByTagNameNS(NS.p, 'sldSz')[0];
+    let cx = 12192000, cy = 6858000;
+    if (mode === 'a4p') { cx = 7560000; cy = 10692000; } else if (mode === 'a4l') { cx = 10692000; cy = 7560000; }
+    else if (mode === 'fit') { const im = await imgInfo(files[0]); if (im) { if (im.w >= im.h) { cx = 12192000; cy = Math.round(cx * im.h / im.w); } else { cy = 12192000; cx = Math.round(cy * im.w / im.h); } } }
+    sz.setAttribute('cx', cx); sz.setAttribute('cy', cy); sz.removeAttribute('type');
+    const n = await addPhotoSlides(files);
+    const bytes = await S.zip.generateAsync({type: 'uint8array', compression: 'STORE'});
+    const d = new Date(), nm = `사진모음_${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.pptx`;
+    S.dirty = false;
+    await loadBytes(bytes, nm, {dirty: true, isNew: true});
+    toast(`사진 ${n}장으로 PPTX를 만들었어요. [수정본 저장]으로 받으세요`, 4000);
+  } catch (e) {
+    console.error(e); toast('만들지 못했어요. 사진 수를 줄여 다시 해 보세요'); busy('');
+    if (S.bytes) { try { S.zip = await JSZip.loadAsync(S.bytes); await readStructure(); } catch (e2) {} }
+  }
+}
+
+/* ---------- 글 고치기 ---------- */
+function segs(p) {
+  const out = [];
+  for (const c of p.children) {
+    if (c.namespaceURI !== NS.a) continue;
+    if (c.localName === 'r' || c.localName === 'fld') { const t = kid(c, NS.a, 't'); out.push({n: c, k: c.localName, t: t ? t.textContent : ''}); }
+    else if (c.localName === 'br') out.push({n: c, k: 'br', t: '↵'});
+  }
+  return out;
+}
+const ptext = p => segs(p).map(s => s.t).join('');
+function setT(r, txt) { let t = kid(r, NS.a, 't'); if (!t) { t = r.ownerDocument.createElementNS(NS.a, 'a:t'); r.appendChild(t); } t.textContent = txt; }
+function newRun(p, tmpl) {
+  const doc = p.ownerDocument, r = doc.createElementNS(NS.a, 'a:r');
+  let rPr = null;
+  if (tmpl) { const x = kid(tmpl, NS.a, 'rPr'); if (x) rPr = x.cloneNode(true); }
+  else { const end = kid(p, NS.a, 'endParaRPr'); if (end) { rPr = doc.createElementNS(NS.a, 'a:rPr'); for (const at of end.attributes) rPr.setAttribute(at.name, at.value); for (const c of end.children) rPr.appendChild(c.cloneNode(true)); } }
+  if (rPr) r.appendChild(rPr);
+  r.appendChild(doc.createElementNS(NS.a, 'a:t'));
+  return r;
+}
+function diffOps(A, B) {
+  let a = 0; while (a < A.length && a < B.length && A[a] === B[a]) a++;
+  let b = 0; while (b < A.length - a && b < B.length - a && A[A.length - 1 - b] === B[B.length - 1 - b]) b++;
+  const X = A.slice(a, A.length - b), Y = B.slice(a, B.length - b), n = X.length, m = Y.length, ops = [];
+  for (let i = 0; i < a; i++) ops.push({t: 'k'});
+  if (n * m > 4e6) { X.forEach(() => ops.push({t: 'd'})); Y.forEach(ch => ops.push({t: 'i', ch})); }
+  else {
+    const L = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = X[i] === Y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    let i = 0, j = 0;
+    while (i < n && j < m) { if (X[i] === Y[j]) { ops.push({t: 'k'}); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) { ops.push({t: 'd'}); i++; } else { ops.push({t: 'i', ch: Y[j]}); j++; } }
+    while (i < n) { ops.push({t: 'd'}); i++; }
+    while (j < m) { ops.push({t: 'i', ch: Y[j]}); j++; }
+  }
+  for (let i = 0; i < b; i++) ops.push({t: 'k'});
+  return ops;
+}
+function setPara(p, nt) {
+  const ss = segs(p), old = ss.map(s => s.t).join('');
+  if (old === nt) return;
+  const A = [], owner = [];
+  ss.forEach((s, si) => { for (const ch of Array.from(s.t)) { A.push(ch); owner.push(si); } });
+  const ops = diffOps(A, Array.from(nt));
+  const out = ss.map(() => []), fresh = new Map(), dead = new Set();
+  const isRun = si => si >= 0 && ss[si].k !== 'br';
+  let k = 0;
+  for (const o of ops) {
+    if (o.t === 'k') { out[owner[k]].push(A[k]); k++; continue; }
+    if (o.t === 'd') { if (!isRun(owner[k])) dead.add(owner[k]); k++; continue; }
+    if (o.ch === '↵') continue;
+    let si = k > 0 ? owner[k - 1] : (A.length ? owner[0] : ss.findIndex(s => s.k !== 'br'));
+    if (!isRun(si)) si = k < A.length && isRun(owner[k]) ? owner[k] : -1;
+    if (si >= 0) { out[si].push(o.ch); continue; }
+    if (!fresh.has(k)) fresh.set(k, []);
+    fresh.get(k).push(o.ch);
+  }
+  for (const [pos, chars] of fresh) {
+    const runs = ss.filter(s => s.k !== 'br'), r = newRun(p, runs[0] ? runs[0].n : null);
+    setT(r, chars.join(''));
+    const before = pos < A.length ? ss[owner[pos]].n : kid(p, NS.a, 'endParaRPr');
+    if (before) p.insertBefore(r, before); else p.appendChild(r);
+  }
+  ss.forEach((s, si) => {
+    if (s.k === 'br') { if (dead.has(si)) s.n.remove(); return; }
+    const txt = out[si].join('');
+    if (txt !== s.t) setT(s.n, txt);
+  });
+  const left = segs(p).filter(s => s.k === 'r');
+  if (left.some(s => s.t)) left.forEach(s => { if (!s.t) s.n.remove(); });
+  else left.slice(1).forEach(s => s.n.remove());
+}
+function cleanClone(p) {
+  const c = p.cloneNode(true); let kept = false;
+  for (const x of [...c.children]) {
+    if (x.namespaceURI !== NS.a) continue;
+    if (x.localName === 'r' && !kept) { kept = true; setT(x, ''); }
+    else if (x.localName === 'r' || x.localName === 'br' || x.localName === 'fld') x.remove();
+  }
+  return c;
+}
+function setLines(tx, lines) {
+  const ps = kids(tx, NS.a, 'p'), old = ps.map(ptext);
+  if (old.join('\n') === lines.join('\n')) return false;
+  let a = 0; while (a < old.length && a < lines.length && old[a] === lines[a]) a++;
+  let b = 0; while (b < old.length - a && b < lines.length - a && old[old.length - 1 - b] === lines[lines.length - 1 - b]) b++;
+  const mo = ps.slice(a, ps.length - b), mn = lines.slice(a, lines.length - b), n = Math.min(mo.length, mn.length);
+  for (let i = 0; i < n; i++) setPara(mo[i], mn[i]);
+  if (mn.length > n) {
+    const tmpl = mo[n - 1] || ps[a - 1] || ps[ps.length - b] || ps[0];
+    let after = mo[n - 1] || ps[a - 1] || null;
+    for (let i = n; i < mn.length; i++) {
+      const np = cleanClone(tmpl); setPara(np, mn[i]);
+      if (after) after.after(np); else { const ref = ps[ps.length - b]; if (ref) tx.insertBefore(np, ref); else tx.appendChild(np); }
+      after = np;
+    }
+  } else if (mo.length > n) {
+    for (let i = n; i < mo.length; i++) mo[i].remove();
+    if (!kids(tx, NS.a, 'p').length) tx.appendChild(tx.ownerDocument.createElementNS(NS.a, 'a:p'));
+  }
+  return true;
+}
+function phType(sp) { const ph = sp.getElementsByTagNameNS(NS.p, 'ph')[0]; return ph ? (ph.getAttribute('type') || 'body') : null; }
+function textItems(doc) {
+  const out = [], tree = doc.getElementsByTagNameNS(NS.p, 'spTree')[0]; if (!tree) return out;
+  const cnt = {};
+  const name = l => { cnt[l] = (cnt[l] || 0) + 1; return l + ' ' + cnt[l]; };
+  const walk = node => {
+    for (const c of node.children) {
+      if (c.namespaceURI !== NS.p) continue;
+      const pr = c.getElementsByTagNameNS(NS.p, 'cNvPr')[0], id = pr ? pr.getAttribute('id') : '';
+      if (c.localName === 'sp') {
+        const tx = kid(c, NS.p, 'txBody'); if (!tx) continue;
+        const ph = phType(c); if (ph === 'sldNum' || ph === 'dt') continue;
+        const box = c.getElementsByTagNameNS(NS.p, 'cNvSpPr')[0];
+        const l = ph === 'title' || ph === 'ctrTitle' ? '제목' : ph === 'subTitle' ? '부제목' : ph === 'ftr' ? '바닥글' : ph ? '본문' : box && box.getAttribute('txBox') === '1' ? '글상자' : '도형 글';
+        out.push({k: 'sp', id, tx, label: name(l)});
+      } else if (c.localName === 'grpSp') walk(c);
+      else if (c.localName === 'graphicFrame') {
+        const tbl = c.getElementsByTagNameNS(NS.a, 'tbl')[0]; if (!tbl) continue;
+        const rows = kids(tbl, NS.a, 'tr').map(tr => kids(tr, NS.a, 'tc').map(tc => ({tc, tx: kid(tc, NS.a, 'txBody'), skip: tc.getAttribute('hMerge') === '1' || tc.getAttribute('vMerge') === '1'})));
+        out.push({k: 'tbl', id, rows, label: name('표')});
+      }
+    }
+  };
+  walk(tree); return out;
+}
+const linesOf = tx => tx ? kids(tx, NS.a, 'p').map(ptext) : [''];
+let E = null;
+async function openEditor(i, focusId) {
+  const sp = S.slides[i]; if (!sp) return;
+  const doc = await rx(sp.path), items = textItems(doc);
+  E = {i, doc, items, path: sp.path};
+  $('#etitle').textContent = `${i + 1}쪽 글 고치기`;
+  const W = S.deck.size.width, H = S.deck.size.height;
+  const body = $('#ebody');
+  body.innerHTML = `<div class="eprev" style="aspect-ratio:${W}/${H};max-height:36vh;width:min(100%,${Math.round(36 * W / H)}vh)"></div><p class="ehint">위 슬라이드에서 글자를 누르면 그 칸으로 가요. 줄 = 문단, 서식은 그대로 유지돼요.</p>` +
+    (items.length ? items.map((it, n) => it.k === 'sp'
+      ? `<div class="fld" data-id="${esc(it.id)}"><label for="f${n}">${esc(it.label)}</label><textarea id="f${n}" data-n="${n}" rows="1">${esc(linesOf(it.tx).join('\n'))}</textarea></div>`
+      : `<div class="fld" data-id="${esc(it.id)}"><label>${esc(it.label)} <span>${it.rows.length}줄 × ${it.rows[0] ? it.rows[0].length : 0}칸</span></label><div class="tgrid"><table>${it.rows.map((r, ri) => '<tr>' + r.map((c, ci) => c.skip || !c.tx ? '<td></td>' : `<td><textarea data-n="${n}" data-r="${ri}" data-c="${ci}" rows="1" aria-label="${ri + 1}줄 ${ci + 1}칸">${esc(linesOf(c.tx).join('\n'))}</textarea></td>`).join('') + '</tr>').join('')}</table></div></div>`).join('')
+      : '<p class="empty">이 슬라이드에는 고칠 글자가 없어요 (사진·그림만 있는 장).</p>');
+  const host = body.querySelector('.eprev'); host.appendChild(slideEl(i, true));
+  $('#ed').hidden = false; pushOv('ed');
+  fitHost(host); ro.observe(host);
+  body.querySelectorAll('textarea').forEach(grow);
+  body.scrollTop = 0;
+  if (focusId) focusField(focusId);
+}
+function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+function focusField(id) {
+  const f = $('#ebody').querySelector(`.fld[data-id="${CSS.escape(id)}"]`); if (!f) return false;
+  document.querySelectorAll('.fld.hit').forEach(x => x.classList.remove('hit'));
+  f.classList.add('hit'); f.scrollIntoView({block: 'center', behavior: 'smooth'});
+  const t = f.querySelector('textarea'); if (t) t.focus({preventScroll: true});
+  return true;
+}
+$('#ebody').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { grow(e.target); E.changed = true; } });
+$('#ebody').addEventListener('click', e => {
+  const pv = e.target.closest('.eprev'); if (!pv) return;
+  const hit = e.target.closest('[data-id]');
+  if (!hit || !focusField(hit.dataset.id)) toast('이 부분은 고칠 글자가 없어요');
+});
+async function applyEditor() {
+  if (!E) return;
+  let n = 0;
+  $('#ebody').querySelectorAll('textarea').forEach(t => {
+    const it = E.items[+t.dataset.n], lines = t.value.replace(/\r\n?/g, '\n').split('\n');
+    const tx = it.k === 'sp' ? it.tx : it.rows[+t.dataset.r][+t.dataset.c].tx;
+    if (tx && setLines(tx, lines)) n++;
+  });
+  const ed = E, i = ed.i;
+  closeOv();
+  if (!n) { toast('바뀐 글자가 없어요'); return; }
+  await op(async () => { wx(ed.path, ed.doc); await commit(`${i + 1}쪽 글 ${n}곳을 고쳤어요`); });
+}
+$('#eApply').addEventListener('click', applyEditor);
+$('#eCancel').addEventListener('click', async () => { if (E && E.changed && !(await ask('고친 글자를 버릴까요?', '버리기'))) return; closeOv(); });
+
+/* ---------- 크게 보기 ---------- */
+const V = {i: 0, z: 1, x: 0, y: 0, base: 1};
+function openView(i) { $('#vw').hidden = false; pushOv('vw'); showView(i); }
+function showView(i) {
+  V.i = Math.max(0, Math.min(S.deck.slides.length - 1, i)); V.z = 1; V.x = V.y = 0;
+  const st = $('#stage'); st.replaceChildren(); const el = slideEl(V.i, true); el.classList.add('pg'); el.style.transformOrigin = '0 0'; st.appendChild(el);
+  $('#vcnt').textContent = `${V.i + 1} / ${S.deck.slides.length}`;
+  $('#vPrev').disabled = V.i === 0; $('#vNext').disabled = V.i === S.deck.slides.length - 1;
+  const note = (S.deck.slides[V.i].note || '').trim();
+  $('#vNoteBtn').disabled = !note; $('#vNotes').innerHTML = note ? clean(note) : '';
+  if (!note) $('#vNotes').hidden = true;
+  layoutView();
+}
+function layoutView() {
+  const st = $('#stage'), el = st.firstElementChild; if (!el) return;
+  const W = S.deck.size.width, H = S.deck.size.height, sw = st.clientWidth, sh = st.clientHeight;
+  V.base = Math.min((sw - 16) / W, (sh - 16) / H);
+  const k = V.base * V.z, w = W * k, h = H * k;
+  if (V.z <= 1) { V.x = 0; V.y = 0; }
+  const mx = Math.max(0, (w - sw) / 2), my = Math.max(0, (h - sh) / 2);
+  V.x = Math.max(-mx, Math.min(mx, V.x)); V.y = Math.max(-my, Math.min(my, V.y));
+  el.style.transform = `translate(${(sw - w) / 2 + V.x}px,${(sh - h) / 2 + V.y}px) scale(${k})`;
+}
+function zoom(f) { V.z = Math.max(1, Math.min(5, V.z * f)); layoutView(); }
+new ResizeObserver(() => { if (!$('#vw').hidden) layoutView(); }).observe($('#stage'));
+$('#vPrev').onclick = () => showView(V.i - 1);
+$('#vNext').onclick = () => showView(V.i + 1);
+$('#vIn').onclick = () => zoom(1.5);
+$('#vOut').onclick = () => zoom(1 / 1.5);
+$('#vClose').onclick = () => closeOv();
+$('#vEdit').onclick = () => { const i = V.i; closeOv(); openEditor(i); };
+$('#vJpg').onclick = () => saveOneJpg(V.i);
+$('#vNoteBtn').onclick = () => { $('#vNotes').hidden = !$('#vNotes').hidden; layoutView(); };
+{
+  const st = $('#stage'); let pts = new Map(), sx0 = 0, sy0 = 0, moved = false, pinch0 = 0, z0 = 1, lastTap = 0;
+  st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); sx0 = e.clientX; sy0 = e.clientY; moved = false; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = V.z; } });
+  st.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    const p = pts.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1];
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (Math.abs(e.clientX - sx0) + Math.abs(e.clientY - sy0) > 8) moved = true;
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) { V.z = Math.max(1, Math.min(5, z0 * d / pinch0)); layoutView(); } }
+    else if (V.z > 1) { V.x += dx; V.y += dy; layoutView(); }
+  });
+  const up = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size) return;
+    const dx = e.clientX - sx0, dy = e.clientY - sy0;
+    if (V.z <= 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.3) { showView(V.i + (dx < 0 ? 1 : -1)); return; }
+    if (!moved) { const now = Date.now(); if (now - lastTap < 320) { V.z = V.z > 1 ? 1 : 2.2; layoutView(); lastTap = 0; } else lastTap = now; }
+  };
+  st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  st.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); } }, {passive: false});
+}
+document.addEventListener('keydown', e => {
+  if (!$('#vw').hidden && $('#ed').hidden) {
+    if (e.key === 'ArrowLeft') showView(V.i - 1); else if (e.key === 'ArrowRight') showView(V.i + 1); else if (e.key === 'Escape') closeOv();
+  } else if (e.key === 'Escape' && (!$('#menu').hidden)) closeOv();
+});
+
+/* 겹친 화면 ↔ 뒤로가기 */
+const stack = []; let skipPop = 0;
+const HIST = !IN_CLAUDE;
+function pushOv(id) { stack.push(id); if (HIST) try { history.pushState({ov: id}, ''); } catch (e) {} }
+function hideTop() { const id = stack.pop(); if (id) $('#' + id).hidden = true; if (id === 'ed') E = null; }
+function closeOv() { if (!stack.length) return; hideTop(); if (HIST) try { skipPop++; history.back(); } catch (e) { skipPop = 0; } }
+window.addEventListener('popstate', () => { if (skipPop) { skipPop--; return; } if (stack.length) hideTop(); });
+
+/* ---------- 변환 ---------- */
+const qual = () => QUAL[(document.querySelector('input[name=q]:checked') || {}).value || 'std'];
+async function slideCanvas(i, longSide) {
+  const W = S.deck.size.width, H = S.deck.size.height, k = longSide / Math.max(W, H), ow = Math.round(W * k), oh = Math.round(H * k);
+  const el = slideEl(i); el.style.transform = `scale(${k})`; el.style.transformOrigin = '0 0';
+  const hold = document.createElement('div'); hold.style.cssText = `width:${ow}px;height:${oh}px;overflow:hidden;background:#fff`; hold.appendChild(el);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${ow}" height="${oh}"><foreignObject x="0" y="0" width="${ow}" height="${oh}">${XS.serializeToString(hold)}</foreignObject></svg>`;
+  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  {
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const c = document.createElement('canvas'); c.width = ow; c.height = oh;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, ow, oh); x.drawImage(img, 0, 0, ow, oh);
+    return c;
+  }
+}
+const toBlob = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
+const baseName = () => S.name.replace(/\.(pptx|ppsx|potx)$/i, '');
+const pad = (i, n) => String(i + 1).padStart(String(n).length < 2 ? 2 : String(n).length, '0');
+let JP = [], PD = null;
+function resetConv() { JP = []; PD = null; $('#jouts').innerHTML = ''; ['#jacts', '#jhint', '#pacts', '#txtOut', '#tacts', '#jbar', '#pbar'].forEach(s => $(s).hidden = true); }
+function prog(sel, v) { const b = $(sel); b.hidden = v == null; if (v != null) b.firstElementChild.style.width = Math.round(v * 100) + '%'; }
+async function makeJpgs() {
+  const q = qual(), n = S.deck.slides.length; JP = [];
+  $('#jouts').innerHTML = ''; $('#jacts').hidden = $('#jhint').hidden = true; $('#mkJpg').disabled = true;
+  try {
+    for (let i = 0; i < n; i++) {
+      prog('#jbar', i / n); $('#mkJpg').textContent = `만드는 중 ${i + 1} / ${n}`;
+      const c = await slideCanvas(i, q.w), blob = await toBlob(c, q.q);
+      const name = `${baseName()}_${pad(i, n)}.jpg`; JP.push({name, blob});
+      const u = URL.createObjectURL(blob);
+      $('#jouts').insertAdjacentHTML('beforeend', `<button type="button" data-j="${i}" aria-label="${i + 1}쪽 JPG 저장"><img src="${u}" alt=""><span class="num">${i + 1} · ${kb(blob.size)}</span></button>`);
+      await sleep(0);
+    }
+    $('#jacts').hidden = $('#jhint').hidden = false; toast(`JPG ${n}장 만들었어요`);
+  } catch (e) { console.error(e); toast('JPG를 만들지 못했어요'); }
+  finally { prog('#jbar', null); $('#mkJpg').disabled = false; $('#mkJpg').textContent = 'JPG 다시 만들기'; }
+}
+async function saveOneJpg(i) {
+  busy('JPG 만드는 중…');
+  try { const q = qual(), b = await toBlob(await slideCanvas(i, q.w), q.q); busy(''); await saveFile(`${baseName()}_${pad(i, S.deck.slides.length)}.jpg`, b); }
+  catch (e) { console.error(e); busy(''); toast('JPG를 만들지 못했어요'); }
+}
+function jpgPdf(pages, Wpt, Hpt) {
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const f = v => (+v).toFixed(2);
+  const obj = (id, fn) => { offs[id] = len; push(`${id} 0 obj\n`); fn(); push('\nendobj\n'); };
+  push('%PDF-1.4\n'); push(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  const n = pages.length;
+  obj(1, () => push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => push(`<< /Type /Pages /Count ${n} /Kids [${pages.map((_, k) => `${3 + 3 * k} 0 R`).join(' ')}] >>`));
+  pages.forEach((p, k) => {
+    const pid = 3 + 3 * k, cs = `q ${f(Wpt)} 0 0 ${f(Hpt)} 0 0 cm /Im${k} Do Q`;
+    obj(pid, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(Wpt)} ${f(Hpt)}] /Resources << /XObject << /Im${k} ${pid + 2} 0 R >> >> /Contents ${pid + 1} 0 R >>`));
+    obj(pid + 1, () => { push(`<< /Length ${cs.length} >>\nstream\n`); push(cs); push('\nendstream'); });
+    obj(pid + 2, () => { push(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.bytes.length} >>\nstream\n`); push(p.bytes); push('\nendstream'); });
+  });
+  const xref = len, total = 3 + 3 * n;
+  let x = `xref\n0 ${total}\n0000000000 65535 f \n`; for (let id = 1; id < total; id++) x += String(offs[id]).padStart(10, '0') + ' 00000 n \n';
+  push(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, {type: 'application/pdf'});
+}
+async function makePdf() {
+  const q = qual(), n = S.deck.slides.length, pages = [];
+  $('#mkPdf').disabled = true; $('#pacts').hidden = true;
+  try {
+    for (let i = 0; i < n; i++) {
+      prog('#pbar', i / n); $('#mkPdf').textContent = `만드는 중 ${i + 1} / ${n}`;
+      const c = await slideCanvas(i, q.w), b = await toBlob(c, q.q);
+      pages.push({bytes: new Uint8Array(await b.arrayBuffer()), w: c.width, h: c.height}); await sleep(0);
+    }
+    PD = {name: baseName() + '.pdf', blob: jpgPdf(pages, S.deck.size.width, S.deck.size.height)};
+    $('#pinfo').textContent = `${n}쪽 · ${kb(PD.blob.size)}`; $('#pacts').hidden = false; toast('PDF를 만들었어요');
+  } catch (e) { console.error(e); toast('PDF를 만들지 못했어요'); }
+  finally { prog('#pbar', null); $('#mkPdf').disabled = false; $('#mkPdf').textContent = 'PDF 다시 만들기'; }
+}
+async function notesText(sp) {
+  const rd = await rx(relsOf(sp.path));
+  const r = rels(rd).find(x => /\/notesSlide$/.test(x.getAttribute('Type'))); if (!r) return '';
+  const doc = await rx(resolve(sp.path, r.getAttribute('Target'))); if (!doc) return '';
+  for (const s of doc.getElementsByTagNameNS(NS.p, 'sp')) { if (phType(s) === 'body') { const tx = kid(s, NS.p, 'txBody'); return tx ? linesOf(tx).join('\n').replace(/↵/g, '\n').trim() : ''; } }
+  return '';
+}
+async function makeTxt() {
+  const out = [], withN = $('#withNotes').checked;
+  for (let i = 0; i < S.slides.length; i++) {
+    const doc = await rx(S.slides[i].path), lines = [];
+    for (const it of textItems(doc)) {
+      if (it.k === 'sp') lines.push(...linesOf(it.tx).map(l => l.replace(/↵/g, ' ')).filter(l => l.trim()));
+      else it.rows.forEach(r => { const cells = r.filter(c => !c.skip && c.tx).map(c => linesOf(c.tx).join(' ').trim()); if (cells.some(Boolean)) lines.push(cells.join(' | ')); });
+    }
+    let block = `■ ${i + 1}쪽\n` + (lines.join('\n') || '(글자 없음)');
+    if (withN) { const nt = await notesText(S.slides[i]); if (nt) block += `\n[노트] ${nt}`; }
+    out.push(block);
+  }
+  const t = $('#txtOut'); t.value = out.join('\n\n'); t.hidden = false; $('#tacts').hidden = false;
+}
+$('#mkJpg').onclick = makeJpgs;
+$('#mkPdf').onclick = makePdf;
+$('#mkTxt').onclick = makeTxt;
+$('#jouts').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b) { const p = JP[+b.dataset.j]; saveFile(p.name, p.blob); } });
+$('#jZip').onclick = async () => { if (!JP.length) return; busy('ZIP 묶는 중…'); const z = new JSZip(); JP.forEach(p => z.file(p.name, p.blob)); const b = await z.generateAsync({type: 'blob', compression: 'STORE'}); busy(''); saveFile(baseName() + '_JPG.zip', b); };
+$('#jShare').onclick = () => shareFiles(JP.map(p => new File([p.blob], p.name, {type: 'image/jpeg'})), baseName());
+$('#pSave').onclick = () => PD && saveFile(PD.name, PD.blob);
+$('#pShare').onclick = () => PD && shareFiles([new File([PD.blob], PD.name, {type: 'application/pdf'})], PD.name);
+$('#tCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#txtOut').value); toast('복사했어요'); } catch (e) { $('#txtOut').select(); toast('글을 길게 눌러 복사해 주세요'); } };
+$('#tSave').onclick = () => saveFile(baseName() + '_글.txt', new Blob(['﻿' + $('#txtOut').value], {type: 'text/plain'}));
+
+/* ---------- 저장 ---------- */
+async function buildOut() {
+  const z = await JSZip.loadAsync(S.bytes);
+  return z.generateAsync({type: 'blob', compression: 'DEFLATE', compressionOptions: {level: 6}, mimeType: MIME[S.ext] || MIME.pptx});
+}
+const outName = () => S.dirty && !S.isNew ? `${baseName()}_수정.${S.ext}` : S.name;
+$('#save').onclick = async () => { busy('저장 파일 만드는 중…'); let b; try { b = await buildOut(); } finally { busy(''); } if (b) { await saveFile(outName(), b); if (!IN_CLAUDE || DL) S.saved = true; } };
+$('#shareP').onclick = async () => { busy('보낼 파일 만드는 중…'); let b; try { b = await buildOut(); } finally { busy(''); } if (b) shareFiles([new File([b], outName(), {type: MIME[S.ext] || MIME.pptx})], outName()); };
+$('#undo').onclick = undo;
+$('#close').onclick = async () => {
+  if (S.dirty && !S.saved && !(await ask('고친 내용을 저장하지 않고 닫을까요?', '닫기'))) return;
+  Object.assign(S, {zip: null, bytes: null, deck: null, slides: [], undo: [], dirty: false, saved: false});
+  $('#deck').hidden = true; $('#start').hidden = false; $('#home').hidden = isApp; $('#grid').innerHTML = ''; resetConv();
+};
+window.addEventListener('beforeunload', e => { if (S.dirty && !S.saved) { e.preventDefault(); e.returnValue = ''; } });
+
+function setTab(t) {
+  $('#tEdit').setAttribute('aria-selected', t === 'edit'); $('#tConv').setAttribute('aria-selected', t === 'conv');
+  $('#pEdit').hidden = t !== 'edit'; $('#pConv').hidden = t !== 'conv';
+  if (t === 'edit') fitAll();
+}
+$('#tEdit').onclick = () => setTab('edit');
+$('#tConv').onclick = () => setTab('conv');
+
+/* ---------- 파일 받기 ---------- */
+$('#pick').onclick = e => { e.stopPropagation(); $('#file').click(); };
+$('#drop').onclick = () => $('#file').click();
+$('#drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } };
+$('#file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; openFile(f); };
+$('#pickPhotos').onclick = () => $('#photos').click();
+$('#photos').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; newFromPhotos(fs); };
+$('#addPhotos').onclick = () => $('#photos2').click();
+$('#photos2').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; await op(async () => { const n = await addPhotoSlides(fs); await commit(`사진 슬라이드 ${n}장을 맨 뒤에 붙였어요`); }); };
+['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (!$('#start').hidden) $('#drop').classList.add('on'); }));
+['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('#drop').classList.remove('on'); }));
+document.addEventListener('drop', e => {
+  const fs = [...(e.dataTransfer ? e.dataTransfer.files : [])]; if (!fs.length) return;
+  const p = fs.find(f => /\.(pptx|ppsx|potx|ppt)$/i.test(f.name));
+  if (p) openFile(p);
+  else if (fs.every(f => /^image\//.test(f.type))) { if (S.deck) op(async () => { const n = await addPhotoSlides(fs); await commit(`사진 슬라이드 ${n}장을 맨 뒤에 붙였어요`); }); else newFromPhotos(fs); }
+  else toast('PPTX 파일이나 사진을 놓아 주세요');
+});
+
+if (typeof JSZip === 'undefined' || typeof pptxtojson === 'undefined') $('#loaderr').hidden = false;
+
+/* 카톡 안 브라우저 → 바깥 브라우저 */
+if (/KAKAOTALK/i.test(navigator.userAgent)) { $('#kakao').hidden = false; $('#kakaoOpen').href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href.split(/[?#]/)[0]); }
+const isApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone || IN_CLAUDE;
+if (isApp) $('#home').hidden = true;
+let deferred = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#install').hidden = false; });
+$('#install').onclick = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; $('#install').hidden = true; };
+window.addEventListener('appinstalled', () => { $('#install').hidden = true; toast('설치했어요. 홈 화면 아이콘으로 여세요'); });
+
+/* 다른 앱에서 [공유]로 넘어온 파일 (설치한 앱) */
+(async () => {
+  if (!/[?&]shared=1/.test(location.search)) return;
+  history.replaceState(null, '', location.pathname);
+  try {
+    const c = await caches.open('pptx-share'), fs = [];
+    for (const k of await c.keys()) { const r = await c.match(k); fs.push(new File([await r.blob()], decodeURIComponent(r.headers.get('x-name') || 'shared.pptx'), {type: r.headers.get('content-type') || ''})); await c.delete(k); }
+    const p = fs.find(f => /\.(pptx|ppsx|potx)$/i.test(f.name) || /presentation/.test(f.type));
+    if (p) openFile(p); else if (fs.length && fs.every(f => /^image\//.test(f.type))) newFromPhotos(fs); else toast('넘어온 파일을 찾지 못했어요. PPTX 열기로 올려 주세요');
+  } catch (e) { toast('넘어온 파일을 열지 못했어요. PPTX 열기로 올려 주세요'); }
+})();
+if ('launchQueue' in window) window.launchQueue.setConsumer(async p => { if (p.files && p.files.length) { try { openFile(await p.files[0].getFile()); } catch (e) {} } });
+if (!IN_CLAUDE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__pptx = {S, setLines, textItems, slideCanvas, jpgPdf, openFile, loadBytes};
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 /* PDF·팩스→JPG 서비스워커 — 앱 화면·변환 도구를 기기에 저장해 두고 인터넷이 약해도 열리게 한다.
    PDF·TIF·JPG 내용은 저장하지 않는다(다른 앱에서 [공유]로 넘어온 파일만 잠깐 넘겨주고 바로 지움). */
-const VER = 'pdfjpg-v4-20261206';
+const VER = 'pdfjpg-v5-20261208';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './vendor/pdf.min.js', './vendor/pdf.worker.min.js', './vendor/jszip.min.js', './vendor/pako_inflate.min.js', './vendor/utif.js',
@@ -22,6 +22,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
+
+  // pptx/ 는 따로 설치되는 PPTX 앱 — 이 서비스워커는 손대지 않음
+  if (url.origin === location.origin && url.pathname.startsWith(new URL('./pptx/', self.registration.scope).pathname)) return;
 
   // 다른 앱에서 [공유]로 넘어온 PDF·TIF → 잠깐 보관 후 화면으로
   if (req.method === 'POST' && url.origin === location.origin && url.pathname.endsWith('/share')) {

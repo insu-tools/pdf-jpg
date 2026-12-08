@@ -12,6 +12,9 @@ PDF와 팩스(TIF)를 올리면 페이지마다 JPG 한 장으로 바꾸고, 눌
 - 화질 3단계(카톡용 · 표준 · 선명), 한 장 저장 · ZIP 저장 · PC 폴더 저장 · 휴대폰 공유(카톡 등).
 - 홈 화면·바탕화면 설치(PWA). 설치한 안드로이드 앱은 다른 앱의 [공유]로 PDF·TIF를 받고, PC 앱은 PDF·TIF 연결 프로그램으로 쓸 수 있다(TIF 더블클릭 → 바로 크게 보기).
 
+## 같은 저장소의 다른 앱
+- `pptx/` — PPTX 열기·편집·변환 (https://insu-tools.github.io/pdf-jpg/pptx/). 따로 설치되는 앱이고, 위 `sw.js`는 `pptx/` 주소를 건드리지 않는다.
+
 ## 고칠 때
 - 화면·기능: `index.html` 하나. 고친 뒤 `sw.js`의 `VER`를 바꿔야 설치한 폰·PC에 새 화면이 뜬다.
 - 라이브러리: `vendor/` — pdf.js 3.11.174 (Apache-2.0, cmaps·standard_fonts 포함), JSZip 3.10.1 (MIT), UTIF.js 3.1.0 (MIT, TIF 읽기), pako 2.2.0 inflate (MIT AND Zlib, UTIF가 씀).
