@@ -169,11 +169,13 @@ main{padding-block:22px 40px}
 .pg .th:hover img{border-color:var(--co)}
 .grid-hint{margin:10px 0 0;color:var(--mute);font-size:13.5px}
 body:not(.share) .need-share,body:not(.dir) .need-dir{display:none!important}
-@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pg figcaption{flex-direction:column;align-items:stretch}.pg .btns .btn{min-height:44px;flex:1}.dh .acts{width:100%}.dh .acts .btn{flex:1}}
+body.dir .dl-pri{background:transparent;color:var(--coi)}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pg figcaption{flex-direction:column;align-items:stretch}.pg .btns .btn{min-height:44px;flex:1}.dh .acts{width:100%}.dh .acts .btn{flex:1 1 40%;padding:0 10px}}
 </style>
   <div class="allbar" id="allbar" hidden>
     <span id="sum"></span>
     <div class="acts">
+      <button class="btn primary dl-pri" id="dlallAll" type="button">사진 전부 받기</button>
       <button class="btn primary need-dir" id="dirall" type="button">폴더 골라 전부 저장</button>
       <button class="btn" id="zipall" type="button">전부 ZIP으로 저장</button>
       <button class="btn" id="clear" type="button">목록 비우기</button>
@@ -207,7 +209,7 @@ body:not(.share) .need-share,body:not(.dir) .need-dir{display:none!important}
     <div class="mrow"><button class="btn" id="mAll" type="button">전부 넣기</button><button class="btn" id="mNone" type="button">전부 빼기</button><span class="meta" id="mcount"></span></div>
     <div class="mgrid" id="mgrid"></div>
     <div class="mrow"><label for="mLimit">용량 맞추기</label><select id="mLimit"><option value="0">제한 없음</option><option value="10">10MB 이하</option><option value="5">5MB 이하</option><option value="3">3MB 이하</option><option value="1">1MB 이하</option></select><span class="meta">보험사 업로드·메일 첨부 제한에 맞춰 화질을 낮춰요</span></div>
-    <div class="mrow"><button class="btn primary" id="mPdf" type="button">PDF 한 파일로</button><button class="btn" id="mLong" type="button">카톡용 긴 이미지</button><button class="btn" id="mZip" type="button">고른 장 JPG ZIP</button></div>
+    <div class="mrow"><button class="btn primary" id="mPdf" type="button">PDF 한 파일로</button><button class="btn" id="mLong" type="button">카톡용 긴 이미지</button><button class="btn" id="mZip" type="button">고른 장 JPG ZIP</button><button class="btn" id="mPics" type="button">고른 장 사진 받기</button></div>
     <div class="bar" id="mbar" hidden><i></i></div>
     <p class="meta" id="mst"></p>
     <div class="mout" id="mout" hidden><span class="nm" id="mname"></span><button class="btn primary" id="mSave" type="button">저장</button><button class="btn need-share" id="mShare" type="button">보내기</button><button class="btn need-dir" id="mDir" type="button">폴더에 저장</button></div>
@@ -241,7 +243,8 @@ body:not(.share) .need-share,body:not(.dir) .need-dir{display:none!important}
   <section class="tips">
     <h2>사용 팁</h2>
     <ul>
-      <li>페이지마다 JPG 한 장씩 만들어져요. 휴대폰은 [카톡 등으로 보내기]로 바로 보내고, PC는 [폴더에 저장]으로 고객 폴더 같은 원하는 폴더에 한 번에 넣거나 ZIP으로 받으세요.</li>
+      <li>페이지마다 JPG 한 장씩 만들어져요. 휴대폰은 [카톡 등으로 보내기]로 바로 보내거나 [사진 전체 받기]로 갤러리에 한 번에 넣고, PC는 [폴더에 저장]으로 고객 폴더 같은 원하는 폴더에 한 번에 넣거나 ZIP으로 받으세요.</li>
+      <li>[사진 전체 받기]: 장마다 JPG로 한 번에 내려받아요(갤럭시는 갤러리 ‘Download’ 앨범, PC는 다운로드 폴더). 처음에 ‘여러 파일 다운로드’를 물으면 허용을 눌러 주세요. 1장만 받아지면 크롬 ⋮ → 설정 → 사이트 설정 → 자동 다운로드에서 이 사이트를 허용해 주세요. 아이폰은 공유 창이 뜨면 [이미지 저장]을 누르면 사진 앱에 들어가요.</li>
       <li>[폴더에 저장]은 PC 크롬·엣지에서 돼요. 처음 고를 때 ‘파일 수정 허용’을 물으면 허용을 눌러 주세요. 다음엔 지난번 폴더에서 창이 열려요.</li>
       <li>비밀번호가 걸린 PDF(보험사 이메일 증권 등)는 입력창에 비밀번호를 넣으면 열려요.</li>
       <li>메일로 받은 팩스(TIF)는 여러 장이어도 한 번에 장마다 JPG로 바뀌어요. 가로로 납작하게 온 팩스도 원래 비율로 맞춰 줘요.</li>
@@ -410,6 +413,7 @@ function build(g) {
   el.className = 'doc';
   el.innerHTML = `<div class="dh"><div class="ttl"><span class="tag ${g.kind}">${KIND_TAG[g.kind]}</span><span class="nm"></span><span class="meta num"></span></div>
     <div class="acts"><button class="btn primary need-share" data-a="shareall" type="button" disabled>카톡 등으로 보내기</button>
+    <button class="btn primary dl-pri" data-a="dlall" type="button" disabled>사진 전체 받기</button>
     <button class="btn primary need-dir" data-a="dir" type="button" disabled>폴더에 저장</button>
     <button class="btn" data-a="zip" type="button" disabled>ZIP 저장</button>
     <button class="btn" data-a="enhall" type="button" disabled>전부 선명하게</button>
@@ -426,6 +430,7 @@ function build(g) {
     const act = a.dataset.a, p = g.pages[+a.dataset.i];
     if (act === 'zip') saveZip([g], stem(g) + '_jpg.zip');
     if (act === 'dir') saveToFolder([g]);
+    if (act === 'dlall') downloadAll(g.pages, g.label);
     if (act === 'shareall') share(g.pages, g.label);
     if (act === 'redo') queue = queue.then(() => convert(g));
     if (act === 'enhall') enhanceAll(g);
@@ -449,6 +454,7 @@ function paintActs(g) {
   const off = g.busy || !g.pages.length;
   g.el.querySelector('[data-a=zip]').disabled = off;
   g.el.querySelector('[data-a=shareall]').disabled = off;
+  g.el.querySelector('[data-a=dlall]').disabled = off;
   g.el.querySelector('[data-a=dir]').disabled = off;
   g.el.querySelector('[data-a=enhall]').disabled = off;
   g.el.querySelector('[data-a=redo]').hidden = off || g.q === qk;
@@ -766,13 +772,14 @@ function remove(g) {
 $('#clear').addEventListener('click', () => [...docs].forEach(remove));
 $('#zipall').addEventListener('click', () => saveZip(docs.filter(d => d.pages.length), (NR.on && NR.cust ? safe(NR.cust) + '_' + ymd() : 'PDF_JPG_모음') + '.zip'));
 $('#dirall').addEventListener('click', () => saveToFolder(docs.filter(d => d.pages.length)));
+$('#dlallAll').addEventListener('click', () => downloadAll(docs.flatMap(d => d.pages), '사진 전부'));
 
 function sum() {
   const imgs = docs.reduce((a, d) => a + d.pages.length, 0);
   const bytes = docs.reduce((a, d) => a + d.pages.reduce((b, p) => b + p.blob.size, 0), 0);
   $('#allbar').hidden = docs.length < 2;
   $('#sum').textContent = `파일 ${docs.length}개 · JPG ${imgs}장 · ${kb(bytes)}`;
-  $('#zipall').disabled = $('#dirall').disabled = !imgs || docs.some(d => d.busy);
+  $('#zipall').disabled = $('#dirall').disabled = $('#dlallAll').disabled = !imgs || docs.some(d => d.busy);
   renderMerge(); nprev();
 }
 
@@ -812,6 +819,29 @@ async function saveToFolder(gs) {
   } catch (e) {
     toast(e && e.name === 'NotAllowedError' ? '폴더 수정을 허용해야 저장돼요. 다시 눌러 허용을 골라 주세요' : `저장이 멈췄어요 (${done}/${pages.length}장). 다시 눌러 주세요`);
   }
+}
+
+/* 사진 전체 받기: 장마다 JPG를 한 번에 내려받기 (아이폰은 공유 창 [이미지 저장]) */
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let dlBusy = false;
+async function downloadAll(pages, title) {
+  if (!pages.length || dlBusy) return;
+  if (isIOS && canShare) {
+    toast('공유 창에서 [이미지 저장]을 누르면 사진 앱에 들어가요');
+    return share(pages, title);
+  }
+  dlBusy = true;
+  const n = pages.length, where = /Android/.test(navigator.userAgent) ? '갤러리 ‘Download’ 앨범' : '다운로드 폴더';
+  try {
+    for (let k = 0; k < n; k++) {
+      const p = pages[k], u = URL.createObjectURL(p.blob), a = document.createElement('a');
+      a.href = u; a.download = pname(p); document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 60000);
+      toast(n > 1 ? `사진 받는 중 ${k + 1} / ${n}장 · ‘여러 파일 다운로드’를 물으면 허용` : '사진 받는 중');
+      if (k < n - 1) await new Promise(r => setTimeout(r, 450));
+    }
+    setTimeout(() => toast(`사진 ${n}장 받기 끝 · ${where}에서 확인하세요`), 400);
+  } finally { dlBusy = false; }
 }
 
 async function share(pages, title) {
@@ -1016,7 +1046,7 @@ function renderMerge() {
   }).join('');
   $('#mcount').textContent = `${no}장 고름 / ${M.list.length}장`;
   const off = !no || mBusy || docs.some(d => d.busy);
-  ['#mPdf', '#mLong', '#mZip'].forEach(s2 => $(s2).disabled = off);
+  ['#mPdf', '#mLong', '#mZip', '#mPics'].forEach(s2 => $(s2).disabled = off);
 }
 function mReset() { M.out = null; $('#mout').hidden = true; }
 $('#mgrid').addEventListener('click', e => {
@@ -1121,6 +1151,7 @@ async function mBuild(kind) {
 $('#mPdf').onclick = () => mBuild('pdf');
 $('#mLong').onclick = () => mBuild('long');
 $('#mZip').onclick = () => mBuild('zip');
+$('#mPics').onclick = () => downloadAll(mPicked(), '고른 장');
 $('#mSave').onclick = () => { if (M.out) M.out.forEach(o => download(o.name, o.blob)); };
 $('#mShare').onclick = async () => {
   if (!M.out) return;
