@@ -10,9 +10,24 @@
   "background_color": "#ffffff",
   "theme_color": "#c4421a",
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "share_target": {
     "action": "./share",
@@ -25,8 +40,13 @@
           "accept": [
             "application/vnd.openxmlformats-officedocument.presentationml.presentation",
             "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
-            ".pptx", ".ppsx",
-            "image/jpeg", "image/png", "image/webp"
+            ".pptx",
+            ".ppsx",
+            "application/pdf",
+            ".pdf",
+            "image/jpeg",
+            "image/png",
+            "image/webp"
           ]
         }
       ]
@@ -36,10 +56,16 @@
     {
       "action": "./",
       "accept": {
-        "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
-        "application/vnd.openxmlformats-officedocument.presentationml.slideshow": [".ppsx"]
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": [
+          ".pptx"
+        ],
+        "application/vnd.openxmlformats-officedocument.presentationml.slideshow": [
+          ".ppsx"
+        ]
       }
     }
   ],
-  "launch_handler": {"client_mode": "focus-existing"}
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  }
 }

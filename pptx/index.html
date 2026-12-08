@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PPTX 열기·편집·변환</title>
-<meta name="claude:search" content="휴대폰에서 파워포인트(PPTX) 파일을 열어 슬라이드를 넘겨 보고, 글자 고치기·순서 바꾸기·복제·삭제 후 수정본으로 저장하는 도구. JPG·PDF로 바꾸거나 글만 뽑을 수 있고, 사진 여러 장으로 새 PPTX도 만든다. 주황 제목 띠 아래 파일 투입구와 슬라이드 목록이 있는 모바일 PPT 뷰어·편집기.">
+<meta name="claude:search" content="휴대폰에서 파워포인트(PPTX) 파일을 열어 슬라이드를 넘겨 보고, 글자·사진 고치기, 찾아 바꾸기, 순서 바꾸기·복제·삭제 후 수정본으로 저장하는 도구. 고른 장만 JPG·PDF·카톡용 긴 이미지로 바꾸고, 보내기 전 개인정보·주의 표현 점검을 하며, 사진·PDF로 새 PPTX도 만든다. 주황 제목 띠 아래 파일 투입구와 슬라이드 목록이 있는 모바일 PPT 뷰어·편집기.">
 <meta name="description" content="휴대폰에서 PPTX를 열어 보고, 글자를 고치고, JPG·PDF로 바꿔요. 파일은 서버로 올라가지 않고 기기 안에서만 처리됩니다.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#c4421a">
@@ -105,8 +105,8 @@ select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius
       <input type="file" id="file" accept=".pptx,.ppsx,.potx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
     </div>
     <div class="photo">
-      <h2>사진으로 PPTX 만들기</h2>
-      <p>카드 이미지·사진 여러 장을 한 장씩 슬라이드로 넣어 새 PPTX를 만들어요. 만든 뒤 바로 고치고 저장할 수 있어요.</p>
+      <h2>사진·PDF로 PPTX 만들기</h2>
+      <p>카드 이미지·사진 여러 장, 또는 PDF의 각 쪽을 한 장씩 슬라이드로 넣어 새 PPTX를 만들어요. 만든 뒤 바로 고치고 저장할 수 있어요.</p>
       <label for="psize">슬라이드 크기</label>
       <select id="psize">
         <option value="fit">첫 사진 비율에 맞춤</option>
@@ -114,9 +114,26 @@ select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius
         <option value="a4p">A4 세로</option>
         <option value="a4l">A4 가로</option>
       </select>
-      <button class="btn" id="pickPhotos" type="button">사진 고르기</button>
-      <input type="file" id="photos" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" multiple hidden>
+      <button class="btn" id="pickPhotos" type="button">사진·PDF 고르기</button>
+      <input type="file" id="photos" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" multiple hidden>
     </div>
+  </section>
+
+<style>
+.recent{margin-top:14px;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.recent h2{margin:0;font-size:17px}
+.rhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.rlist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rlist button{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;padding:6px 8px;border:0;border-radius:10px;background:transparent;cursor:pointer;text-align:left}
+.rlist button:hover{background:var(--zone)}
+.rlist .rn{flex:1;font-weight:500;overflow-wrap:anywhere}
+.rlist .rm{color:var(--mute);font-size:13px;white-space:nowrap}
+.linkb{border:0;background:none;color:var(--mute);text-decoration:underline;cursor:pointer;min-height:44px;font-size:14px}
+</style>
+  <section class="recent" id="recent" hidden>
+    <div class="rhead"><h2>최근 연 파일</h2><button class="linkb" id="rClear" type="button">목록 지우기</button></div>
+    <ul class="rlist" id="rlist"></ul>
+    <p class="note" id="rnote">이 기기에 파일 이름만 기억해요(파일 내용은 안 남음). 누르면 같은 파일을 다시 골라 열어요.</p>
   </section>
 
 <style>
@@ -133,6 +150,8 @@ select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius
 .tabs button{min-height:44px;padding:0 20px;border:0;background:var(--card);cursor:pointer;font-weight:500}
 .tabs button+button{border-left:1px solid var(--line)}
 .tabs button[aria-selected=true]{background:var(--co);color:#fff;font-weight:700}
+.tabs .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font:700 12px/1 'Space Grotesk',sans-serif}
+@media(max-width:420px){.tabs button{padding:0 13px}}
 .note{color:var(--mute);font-size:13.5px;margin:10px 0 0}
 </style>
   <section class="deck" id="deck" hidden>
@@ -145,12 +164,14 @@ select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius
         <button class="btn quiet" id="undo" type="button" disabled>되돌리기</button>
         <button class="btn primary" id="save" type="button">수정본 저장</button>
         <button class="btn shr" id="shareP" type="button">보내기</button>
+        <button class="btn quiet dirb" id="saveDir" type="button">폴더에 저장</button>
         <button class="x" id="close" type="button" aria-label="파일 닫기">×</button>
       </div>
     </div>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tEdit" aria-selected="true">보기·편집</button>
       <button type="button" role="tab" id="tConv" aria-selected="false">변환</button>
+      <button type="button" role="tab" id="tChk" aria-selected="false">바꾸기·점검<span class="badge" id="chkBadge" hidden></span></button>
     </div>
 
 <style>
@@ -169,9 +190,9 @@ select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius
     <div id="pEdit" role="tabpanel">
       <div class="grid" id="grid"></div>
       <div class="addrow">
-        <button class="btn" id="addPhotos" type="button">+ 사진 슬라이드 추가</button>
-        <span class="meta">사진을 고르면 맨 뒤에 한 장씩 붙어요</span>
-        <input type="file" id="photos2" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" multiple hidden>
+        <button class="btn" id="addPhotos" type="button">+ 사진·PDF 슬라이드 추가</button>
+        <span class="meta">사진이나 PDF 쪽이 맨 뒤에 한 장씩 붙어요</span>
+        <input type="file" id="photos2" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" multiple hidden>
       </div>
       <p class="note">미리보기는 휴대폰 글꼴로 그려서 파워포인트와 줄바꿈·글자 폭이 조금 다를 수 있어요. 저장한 PPTX는 원래 서식 그대로이고, 고친 글자만 바뀝니다.</p>
     </div>
@@ -208,6 +229,29 @@ textarea.txt{width:100%;min-height:220px;padding:12px;border:1px solid var(--lin
           <label><input type="radio" name="q" value="sharp">선명<em>인쇄용</em></label>
         </div>
       </div>
+<style>
+.range{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}
+.range b{color:var(--coi)}
+.selbox{margin:-4px 0 16px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.selgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));margin-top:10px;max-height:52vh;overflow:auto;padding:2px}
+.sel{position:relative;padding:0;border:0;background:none;cursor:pointer;border-radius:7px}
+.sel .st{position:relative;overflow:hidden;background:#fff;border-radius:7px;box-shadow:0 0 0 1px var(--line)}
+.sel .st>div{position:absolute;left:0;top:0;transform-origin:0 0}
+.sel .sn{position:absolute;left:4px;bottom:4px;z-index:2;font:700 12px/1 'Space Grotesk',sans-serif;background:rgb(0 0 0/.6);color:#fff;padding:3px 5px;border-radius:4px}
+.sel .ck{position:absolute;right:4px;top:4px;z-index:2;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgb(0 0 0/.25);box-shadow:0 1px 3px rgb(0 0 0/.3)}
+.sel[aria-pressed=true] .st{box-shadow:0 0 0 3px var(--co)}
+.sel[aria-pressed=true] .ck{background:var(--co)}
+.sel[aria-pressed=true] .ck::after{content:'';position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.sel[aria-pressed=false] .st{opacity:.45}
+</style>
+      <div class="range">
+        <span id="rangeTxt">보낼 장: 전체</span>
+        <button class="btn quiet" id="pickRange" type="button" aria-expanded="false">장 고르기</button>
+      </div>
+      <div class="selbox" id="selBox" hidden>
+        <div class="row"><button class="btn quiet" id="selAll" type="button">전체 고르기</button><button class="btn quiet" id="selNone" type="button">전부 빼기</button><span class="meta" id="selCnt"></span></div>
+        <div class="selgrid" id="selGrid"></div>
+      </div>
       <div class="conv">
         <div class="blk">
           <h3><span class="tag">JPG</span>장마다 사진으로</h3>
@@ -217,24 +261,39 @@ textarea.txt{width:100%;min-height:220px;padding:12px;border:1px solid var(--lin
           <div class="row" id="jacts" hidden>
             <button class="btn" id="jZip" type="button">전부 ZIP 저장</button>
             <button class="btn shr" id="jShare" type="button">카톡 등으로 보내기</button>
+            <button class="btn dirb" id="jDir" type="button">폴더에 저장</button>
           </div>
           <div class="outs" id="jouts"></div>
           <p id="jhint" hidden>사진을 누르면 그 한 장만 저장돼요.</p>
         </div>
         <div class="blk">
+          <h3><span class="tag">긴 JPG</span>카톡용 긴 이미지 한 장</h3>
+          <p>고른 장을 세로로 이어 붙여 사진 한 장으로. 카톡에서 고객이 위아래로 넘겨 보기 편해요. 너무 길면 나눠서 만들어요.</p>
+          <label class="chk"><input type="checkbox" id="lGap" checked>장 사이 여백 넣기</label>
+          <button class="btn primary" id="mkLong" type="button">긴 이미지 만들기</button>
+          <div class="bar" id="lbar" hidden><i></i></div>
+          <div class="row" id="lacts" hidden>
+            <button class="btn" id="lSave" type="button">저장</button>
+            <button class="btn shr" id="lShare" type="button">카톡 등으로 보내기</button>
+            <button class="btn dirb" id="lDir" type="button">폴더에 저장</button>
+          </div>
+          <div class="outs" id="louts"></div>
+        </div>
+        <div class="blk">
           <h3><span class="tag">PDF</span>PDF 한 파일로</h3>
-          <p>모든 슬라이드를 PDF 한 파일로. 받는 쪽에 파워포인트가 없어도 열려요.</p>
+          <p>고른 슬라이드를 PDF 한 파일로. 받는 쪽에 파워포인트가 없어도 열려요.</p>
           <button class="btn primary" id="mkPdf" type="button">PDF 만들기</button>
           <div class="bar" id="pbar" hidden><i></i></div>
           <div class="row" id="pacts" hidden>
             <button class="btn" id="pSave" type="button">PDF 저장</button>
             <button class="btn shr" id="pShare" type="button">카톡 등으로 보내기</button>
+            <button class="btn dirb" id="pDir" type="button">폴더에 저장</button>
             <span class="meta" id="pinfo"></span>
           </div>
         </div>
         <div class="blk">
           <h3><span class="tag">TXT</span>글만 뽑기</h3>
-          <p>슬라이드의 글자만 순서대로 모아요. 카톡 메시지나 메모에 붙여 넣을 때.</p>
+          <p>고른 슬라이드의 글자만 순서대로 모아요. 카톡 메시지나 메모에 붙여 넣을 때.</p>
           <label class="chk"><input type="checkbox" id="withNotes" checked>발표자 노트도 같이</label>
           <button class="btn primary" id="mkTxt" type="button">글 뽑기</button>
           <textarea class="txt" id="txtOut" readonly hidden aria-label="뽑은 글"></textarea>
@@ -245,6 +304,50 @@ textarea.txt{width:100%;min-height:220px;padding:12px;border:1px solid var(--lin
         </div>
       </div>
       <p class="note">변환에는 지금 고친 내용이 반영돼요. 휴대폰 글꼴로 그리기 때문에 파워포인트 화면과 글자 폭이 조금 다를 수 있어요 — 꼭 같아야 하는 문서는 PC 파워포인트에서 PDF로 저장하세요.</p>
+    </div>
+
+<style>
+.chkgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+.fl{display:flex;flex-direction:column;gap:4px}
+.fl label{font-weight:500;font-size:15px}
+.fl input{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;width:100%}
+.issues{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.issues li{padding:10px 12px;border-radius:10px;border-left:5px solid var(--line);background:var(--zone)}
+.issues li.red{border-color:var(--red)}
+.issues li.orange{border-color:#f59e0b}
+.issues li.ok{border-color:#16a34a}
+.issues b{display:block;font-size:15px}
+.issues .dt{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips button{min-height:34px;padding:0 10px;border-radius:17px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:13.5px}
+.found{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:40vh;overflow:auto}
+.found li{font-size:14px;padding:6px 8px;border-radius:8px;background:var(--zone);overflow-wrap:anywhere}
+.found mark{background:#ffe08a;color:#000;border-radius:3px}
+</style>
+    <div id="pChk" role="tabpanel" hidden>
+      <div class="chkgrid">
+        <div class="blk">
+          <h3>보내기 전 점검</h3>
+          <p>고객에게 보내기 전에 남아 있으면 안 되는 것을 찾아요. 판단은 형이 하고, 고칠 곳은 눌러서 바로 가요.</p>
+          <div class="fl"><label for="custName">이번 고객 이름 (선택)</label><input id="custName" type="text" autocomplete="off" placeholder="예: 홍길동 — 넣으면 다른 이름을 찾아 줘요"></div>
+          <button class="btn primary" id="runChk" type="button">점검하기</button>
+          <ul class="issues" id="issues"></ul>
+          <div class="row" id="chkActs" hidden>
+            <button class="btn quiet" id="clrNotes" type="button">발표자 노트 모두 비우기</button>
+            <button class="btn quiet" id="delHidden" type="button">숨김 장 모두 지우기</button>
+          </div>
+        </div>
+        <div class="blk">
+          <h3>찾아 바꾸기</h3>
+          <p>모든 슬라이드·표에서 한 번에 바꿔요. 굵게·색 같은 서식은 그대로예요. 형이 만든 자료에만 쓰세요.</p>
+          <div class="fl"><label for="fFind">찾을 말</label><input id="fFind" type="text" autocomplete="off" placeholder="예: 홍길동"></div>
+          <div class="fl"><label for="fRep">바꿀 말</label><input id="fRep" type="text" autocomplete="off" placeholder="예: 김영희 (비우면 지워요)"></div>
+          <div class="row"><button class="btn" id="fGo" type="button">찾기</button><button class="btn primary" id="fAll" type="button" disabled>모두 바꾸기</button></div>
+          <p id="fCount" hidden></p>
+          <ul class="found" id="fList"></ul>
+        </div>
+      </div>
+      <p class="note">점검은 글자 모양으로 찾는 거라 놓치거나 잘못 찾을 수 있어요. 보험사가 만든 안내자료(심의필 번호가 있는 것)는 글자를 고치지 말고 원본 그대로 보내거나 장만 골라 보내세요.</p>
     </div>
   </section>
 
@@ -257,7 +360,8 @@ textarea.txt{width:100%;min-height:220px;padding:12px;border:1px solid var(--lin
     <h2>홈 화면에 아이콘으로 두기</h2>
     <ol>
       <li>갤럭시: 크롬으로 이 주소 열기 → 오른쪽 위 ⋮ → <b>홈 화면에 추가</b>(또는 위의 <b>앱으로 설치</b>)</li>
-      <li>설치하면 카톡·내 파일에서 PPTX를 <b>공유 → PPTX</b>로 바로 넘길 수 있어요</li>
+      <li>설치하면 카톡·내 파일에서 PPTX·PDF·사진을 <b>공유 → PPTX</b>로 바로 넘길 수 있어요</li>
+      <li>PC 크롬·엣지: 주소창 오른쪽 설치 아이콘 → 설치하면 PPTX 더블클릭으로 열 수 있어요(연결 프로그램)</li>
       <li>아이폰: 사파리로 열기 → 공유 버튼 → <b>홈 화면에 추가</b></li>
     </ol>
   </section>
@@ -313,6 +417,11 @@ textarea.txt{width:100%;min-height:220px;padding:12px;border:1px solid var(--lin
 .tgrid td{padding:3px;vertical-align:top}
 .tgrid textarea{min-width:120px;min-height:44px;font-size:15px}
 .empty{max-width:720px;margin:20px auto;color:var(--mute);text-align:center}
+.picrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.picrow img{width:120px;height:90px;object-fit:contain;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px;box-shadow:0 0 0 1px var(--line)}
+.picrow>div{flex:1;min-width:160px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.warnbar{max-width:720px;margin:0 auto 12px;padding:10px 12px;border-radius:10px;background:#fff4e5;color:#7a3e00;border-left:5px solid #f59e0b;font-size:14.5px}
+:root[data-theme=dark] .warnbar{background:#3a2a12;color:#ffd9a0}
 </style>
 <div class="ov ed" id="ed" hidden role="dialog" aria-modal="true" aria-labelledby="etitle">
   <div class="etop">
@@ -321,6 +430,7 @@ textarea.txt{width:100%;min-height:220px;padding:12px;border:1px solid var(--lin
     <button class="btn primary" id="eApply" type="button">반영</button>
   </div>
   <div class="ebody" id="ebody"></div>
+  <input type="file" id="picIn" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" hidden>
 </div>
 
 <style>
@@ -352,6 +462,7 @@ textarea.txt{width:100%;min-height:220px;padding:12px;border:1px solid var(--lin
 <div class="sheet" id="dlg" hidden>
   <div class="box" role="alertdialog" aria-modal="true" aria-labelledby="dmsg">
     <p class="msg" id="dmsg" style="color:var(--ink);font-size:16px"></p>
+    <input id="dIn" type="password" autocomplete="off" hidden style="min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px">
     <div class="row"><button class="btn quiet" id="dNo" type="button">취소</button><button class="btn primary" id="dYes" type="button">확인</button></div>
   </div>
 </div>
@@ -445,11 +556,14 @@ function ctDefault(ct, ext, type) {
 let tt;
 function toast(m, ms) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), ms || 2800); }
 function busy(m) { $('#busyMsg').textContent = m || '처리 중…'; $('#busy').hidden = !m; }
-function ask(msg, yes) {
+function ask(msg, yes, no, input) {
   return new Promise(res => {
-    $('#dmsg').textContent = msg; $('#dYes').textContent = yes || '확인'; $('#dlg').hidden = false; $('#dYes').focus();
-    const done = v => { $('#dlg').hidden = true; $('#dYes').onclick = $('#dNo').onclick = null; res(v); };
-    $('#dYes').onclick = () => done(true); $('#dNo').onclick = () => done(false);
+    const inp = $('#dIn'); inp.hidden = !input; inp.value = '';
+    $('#dmsg').textContent = msg; $('#dYes').textContent = yes || '확인'; $('#dNo').textContent = no || '취소'; $('#dlg').hidden = false;
+    (input ? inp : $('#dYes')).focus();
+    const done = v => { $('#dlg').hidden = true; inp.hidden = true; $('#dYes').onclick = $('#dNo').onclick = inp.onkeydown = null; res(v); };
+    $('#dYes').onclick = () => done(input ? inp.value : true); $('#dNo').onclick = () => done(input ? null : false);
+    inp.onkeydown = e => { if (e.key === 'Enter') done(inp.value); };
   });
 }
 
@@ -476,6 +590,68 @@ async function shareFiles(files, title) {
     await navigator.share({files, title});
   } catch (e) { if (e && e.name !== 'AbortError') toast('보내지 못했어요. 저장한 뒤 카톡에서 파일로 보내 주세요'); }
 }
+const CAN_DIR = !IN_CLAUDE && typeof window.showDirectoryPicker === 'function' && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+document.querySelectorAll('.dirb').forEach(b => b.hidden = !CAN_DIR);
+async function saveToFolder(files) {
+  if (!files || !files.length) return;
+  let dir; try { dir = await window.showDirectoryPicker({id: 'pptx-out', mode: 'readwrite'}); } catch (e) { return; }
+  let over = 0;
+  try {
+    for (const f of files) {
+      try { await dir.getFileHandle(f.name); over++; } catch (e) {}
+      const h = await dir.getFileHandle(f.name, {create: true}), w = await h.createWritable();
+      await w.write(f.blob); await w.close();
+    }
+    toast(`'${dir.name}' 폴더에 ${files.length}개 저장했어요` + (over ? ` · 같은 이름 ${over}개는 덮어씀` : ''), 4000);
+  } catch (e) { toast('폴더에 저장하지 못했어요. 다른 폴더를 골라 보세요'); }
+}
+
+/* ---------- 최근 연 파일 (이름만) ---------- */
+const RK = 'pptx-recent-v1';
+function rGet() { try { const v = JSON.parse(localStorage.getItem(RK) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function rSet(v) { try { localStorage.setItem(RK, JSON.stringify(v)); } catch (e) {} }
+let idbP = null;
+function idb() {
+  if (idbP) return idbP;
+  idbP = new Promise((res, rej) => { try { const r = indexedDB.open('pptx-app', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } });
+  return idbP;
+}
+async function hPut(k, v) { try { const d = await idb(); await new Promise((res, rej) => { const t = d.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = res; t.onerror = rej; }); } catch (e) {} }
+async function hGet(k) { try { const d = await idb(); return await new Promise(res => { const q = d.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } }
+async function hClear() { try { const d = await idb(); d.transaction('h', 'readwrite').objectStore('h').clear(); } catch (e) {} }
+function addRecent(f, n, handle) {
+  const k = f.name + '|' + f.size;
+  rSet([{k, name: f.name, n, t: Date.now()}, ...rGet().filter(x => x.k !== k)].slice(0, 8));
+  if (handle) hPut(k, handle);
+}
+function ago(t) { const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : `${d.getMonth() + 1}/${d.getDate()}`; }
+function renderRecent() {
+  const v = rGet(); $('#recent').hidden = !v.length || !$('#deck').hidden;
+  $('#rlist').innerHTML = v.map((x, i) => `<li><button type="button" data-r="${i}"><span class="rn">${esc(x.name)}</span><span class="rm">${x.n ? x.n + '장 · ' : ''}${ago(x.t)}</span></button></li>`).join('');
+}
+async function pickPptx() {
+  if (CAN_DIR && typeof window.showOpenFilePicker === 'function') {
+    try {
+      const [h] = await window.showOpenFilePicker({id: 'pptx-in', types: [{description: 'PowerPoint', accept: {'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx', '.ppsx', '.potx']}}]});
+      await openFile(await h.getFile(), h);
+    } catch (e) { if (e && e.name !== 'AbortError') $('#file').click(); }
+    return;
+  }
+  $('#file').click();
+}
+$('#rlist').addEventListener('click', async e => {
+  const b = e.target.closest('[data-r]'); if (!b) return;
+  const x = rGet()[+b.dataset.r]; if (!x) return;
+  const h = await hGet(x.k);
+  if (h && h.getFile) {
+    try {
+      if ((await h.queryPermission({mode: 'read'})) !== 'granted' && (await h.requestPermission({mode: 'read'})) !== 'granted') throw new Error('perm');
+      await openFile(await h.getFile(), h); return;
+    } catch (e2) {}
+  }
+  toast(`'${x.name}' 파일을 다시 골라 주세요`); pickPptx();
+});
+$('#rClear').onclick = async () => { if (!(await ask('최근 연 파일 목록을 지울까요? 파일은 그대로예요.', '지우기'))) return; rSet([]); hClear(); renderRecent(); };
 
 /* ---------- 파일 구조 읽기 ---------- */
 async function readStructure() {
@@ -497,7 +673,8 @@ async function readStructure() {
 
 async function reparse() {
   S.deck = await pptxtojson.parse(ab(S.bytes), {imageMode: 'base64'});
-  renderGrid(); renderMeta();
+  S.ver = (S.ver || 0) + 1;
+  renderGrid(); renderMeta(); queueCheck();
   if (!$('#vw').hidden) showView(Math.min(V.i, S.deck.slides.length - 1));
 }
 
@@ -512,15 +689,17 @@ async function loadBytes(bytes, name, opt) {
     await readStructure();
     await reparse();
     $('#start').hidden = true; $('#home').hidden = true; $('#deck').hidden = false;
-    resetConv(); setTab('edit');
+    S.sel = null; resetConv(); setTab('edit'); renderRecent();
     window.scrollTo({top: 0});
+    return true;
   } catch (e) {
     console.error(e);
     toast('이 파일은 열 수 없어요. 파워포인트에서 PPTX로 다시 저장해 보세요', 4000);
+    return false;
   } finally { busy(''); }
 }
 
-async function openFile(f) {
+async function openFile(f, handle) {
   if (!f) return;
   if (S.dirty && !(await ask('지금 고친 내용이 아직 저장 안 됐어요. 다른 파일을 열까요?', '열기'))) return;
   const head = new Uint8Array(await f.slice(0, 8).arrayBuffer());
@@ -528,20 +707,20 @@ async function openFile(f) {
   if (!(head[0] === 0x50 && head[1] === 0x4B)) { toast('PPTX 파일이 아니에요', 3500); return; }
   const bytes = new Uint8Array(await f.arrayBuffer());
   let name = f.name || '발표자료.pptx'; if (!/\.(pptx|ppsx|potx)$/i.test(name)) name = name.replace(/\.[^.]*$/, '') + '.pptx';
-  await loadBytes(bytes, name);
+  if (await loadBytes(bytes, name)) addRecent(f, S.deck.slides.length, handle);
 }
 
 async function commit(msg) {
   S.undo.push(S.bytes); if (S.undo.length > (S.bytes.length > 25e6 ? 3 : 12)) S.undo.shift();
   S.bytes = await S.zip.generateAsync({type: 'uint8array', compression: 'STORE'});
   S.dirty = true; S.saved = false;
-  await readStructure(); await reparse(); resetConv();
+  await readStructure(); await reparse(); S.sel = null; resetConv();
   if (msg) toast(msg);
 }
 async function undo() {
   const b = S.undo.pop(); if (!b) return;
   busy('되돌리는 중…');
-  try { S.bytes = b; S.zip = await JSZip.loadAsync(b); S.dirty = S.undo.length > 0 || S.dirty; await readStructure(); await reparse(); resetConv(); toast('한 단계 되돌렸어요'); }
+  try { S.bytes = b; S.zip = await JSZip.loadAsync(b); S.dirty = S.undo.length > 0 || S.dirty; await readStructure(); await reparse(); S.sel = null; resetConv(); toast('한 단계 되돌렸어요'); }
   finally { busy(''); }
 }
 function renderMeta() {
@@ -803,7 +982,7 @@ function slideEl(i, abs) {
 let io = null;
 const ro = new ResizeObserver(() => fitAll());
 function fitHost(host) { const el = host.firstElementChild; if (el && S.deck) el.style.transform = `scale(${host.clientWidth / S.deck.size.width})`; }
-function fitAll() { document.querySelectorAll('.th,.eprev').forEach(fitHost); }
+function fitAll() { document.querySelectorAll('.th,.eprev,.st').forEach(fitHost); }
 function renderGrid() {
   const g = $('#grid'), W = S.deck.size.width, H = S.deck.size.height;
   if (io) io.disconnect();
@@ -868,8 +1047,17 @@ function sectionMove(id, nb, d) {
 async function delSlide(i) {
   if (S.slides.length <= 1) { toast('마지막 한 장은 지울 수 없어요'); return; }
   if (!(await ask(`${i + 1}쪽을 지울까요? 저장하기 전에는 되돌리기로 살릴 수 있어요.`, '지우기'))) return;
-  await op(async () => {
-    const sp = S.slides[i];
+  await op(async () => { await removeSlides([S.slides[i]]); await commit(`${i + 1}쪽을 지웠어요`); });
+}
+async function delHidden() {
+  const hs = S.slides.filter((s, i) => S.hidden[i]);
+  if (!hs.length) { toast('숨김 슬라이드가 없어요'); return; }
+  if (hs.length >= S.slides.length) { toast('전부 숨김이라 지울 수 없어요'); return; }
+  if (!(await ask(`숨김 슬라이드 ${hs.length}장을 지울까요? 저장하기 전에는 되돌리기로 살릴 수 있어요.`, '지우기'))) return;
+  await op(async () => { await removeSlides(hs); await commit(`숨김 슬라이드 ${hs.length}장을 지웠어요`); });
+}
+async function removeSlides(list) {
+  for (const sp of list) {
     sp.el.remove();
     [...S.pres.getElementsByTagNameNS(NS.p14, 'sldId')].filter(e => e.getAttribute('id') === sp.id).forEach(e => e.remove());
     [...S.pres.getElementsByTagNameNS(NS.p, 'sld')].filter(e => e.getAttributeNS(NS.r, 'id') === sp.rid).forEach(e => e.remove());
@@ -883,10 +1071,9 @@ async function delSlide(i) {
       [...doc.getElementsByTagNameNS(NS.a, 'hlinkClick'), ...doc.getElementsByTagNameNS(NS.a, 'hlinkHover')].filter(h => ids.has(h.getAttributeNS(NS.r, 'id'))).forEach(h => h.remove());
       dead.forEach(r => r.remove()); wx(o.path, doc); wx(rp, rd);
     }
-    wx(S.main, S.pres); wx(S.presRelsPath, S.presRels);
-    await gc();
-    await commit(`${i + 1}쪽을 지웠어요`);
-  });
+  }
+  wx(S.main, S.pres); wx(S.presRelsPath, S.presRels);
+  await gc();
 }
 const GC_DIRS = /^ppt\/(slides|notesSlides|charts|embeddings|media|diagrams|tags|ink|comments)\//i;
 async function gc() {
@@ -982,17 +1169,67 @@ async function blankLayout() {
   }
   return best;
 }
-async function addPhotoSlides(files) {
+const isPdf = f => /pdf$/i.test(f.type || '') || /\.pdf$/i.test(f.name || '');
+const PDFJS = /\/pdf-jpg\/pptx\//.test(location.pathname) ? '../vendor/' : 'vendor/pdfjs/';
+let pdfjsP = null;
+function loadPdfjs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (pdfjsP) return pdfjsP;
+  pdfjsP = new Promise((res, rej) => {
+    const sc = document.createElement('script'); sc.src = PDFJS + 'pdf.min.js';
+    sc.onload = () => { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; res(window.pdfjsLib); } catch (e) { rej(e); } };
+    sc.onerror = () => { pdfjsP = null; rej(new Error('pdfjs')); };
+    document.head.appendChild(sc);
+  });
+  return pdfjsP;
+}
+async function pdfImgs(f) {
+  busy('PDF 도구 여는 중…');
+  const lib = await loadPdfjs();
+  const task = lib.getDocument({data: new Uint8Array(await f.arrayBuffer()), cMapUrl: PDFJS + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS + 'standard_fonts/'});
+  task.onPassword = async (update, reason) => {
+    busy('');
+    const pw = await ask(reason === 2 ? '비밀번호가 틀렸어요. 다시 넣어 주세요.' : `'${f.name}'에 비밀번호가 걸려 있어요. 비밀번호를 넣어 주세요.`, '열기', '취소', true);
+    if (pw == null) task.destroy(); else { busy('PDF 여는 중…'); update(pw); }
+  };
+  const doc = await task.promise, out = [], base = (f.name || 'PDF').replace(/\.pdf$/i, '');
+  for (let p = 1; p <= doc.numPages; p++) {
+    busy(`PDF ${p} / ${doc.numPages}쪽 읽는 중…`);
+    const page = await doc.getPage(p), v1 = page.getViewport({scale: 1});
+    const v = page.getViewport({scale: Math.min(3, 2000 / Math.max(v1.width, v1.height))});
+    const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    await page.render({canvasContext: x, viewport: v}).promise;
+    const b = await toBlob(c, .9);
+    out.push({bytes: new Uint8Array(await b.arrayBuffer()), w: c.width, h: c.height, ext: 'jpeg', type: 'image/jpeg', name: `${base} ${p}쪽`});
+    page.cleanup();
+  }
+  doc.destroy();
+  return out;
+}
+async function toImgs(files) {
+  const out = [];
+  for (const f of files) {
+    if (isPdf(f)) {
+      try { out.push(...await pdfImgs(f)); }
+      catch (e) { console.error(e); toast(`'${f.name}' PDF를 열지 못했어요`, 3500); }
+    } else {
+      busy(`사진 읽는 중 ${out.length + 1}…`);
+      const im = await imgInfo(f); if (im) { im.name = f.name; out.push(im); }
+    }
+  }
+  return out;
+}
+async function addPhotoSlides(imgs) {
   const sz = S.pres.getElementsByTagNameNS(NS.p, 'sldSz')[0], SW = +sz.getAttribute('cx'), SH = +sz.getAttribute('cy');
   const layout = await blankLayout(); if (!layout) throw new Error('nolayout');
   const ct = await ctDoc(); let n = 0;
-  for (const f of files) {
-    const im = await imgInfo(f); if (!im) continue;
+  for (const im of imgs) {
     ctDefault(ct, im.ext, im.type);
     const mp = freeName('ppt/media/image', '.' + im.ext); put(mp, im.bytes);
     const np = freeName('ppt/slides/slide', '.xml');
     const k = Math.min(SW / im.w, SH / im.h), cx = Math.round(im.w * k), cy = Math.round(im.h * k), x = Math.round((SW - cx) / 2), y = Math.round((SH - cy) / 2);
-    const nm = esc((f.name || '사진').replace(/\.[^.]*$/, '').slice(0, 60));
+    const nm = esc((im.name || '사진').replace(/\.[^.]*$/, '').slice(0, 60));
     put(np, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<p:sld xmlns:a="${NS.a}" xmlns:r="${NS.r}" xmlns:p="${NS.p}"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr><p:pic><p:nvPicPr><p:cNvPr id="2" name="${nm}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`);
     put(relsOf(np), `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n<Relationships xmlns="${NS.rel}"><Relationship Id="rId1" Type="${T_LAYOUT}" Target="${relTarget(np, layout)}"/><Relationship Id="rId2" Type="${T_IMAGE}" Target="${relTarget(np, mp)}"/></Relationships>`);
     ctOverride(ct, np, CT_SLIDE);
@@ -1004,14 +1241,17 @@ async function addPhotoSlides(files) {
     lst.appendChild(el); n++;
     const secs = S.pres.getElementsByTagNameNS(NS.p14, 'sldIdLst');
     if (secs.length) { const s2 = S.pres.createElementNS(NS.p14, 'p14:sldId'); s2.setAttribute('id', el.getAttribute('id')); secs[secs.length - 1].appendChild(s2); }
-    busy(`사진 넣는 중 ${n} / ${files.length}`);
+    busy(`슬라이드 넣는 중 ${n} / ${imgs.length}`);
   }
   wx('[Content_Types].xml', ct); wx(S.main, S.pres); wx(S.presRelsPath, S.presRels);
   return n;
 }
 async function newFromPhotos(files) {
   if (!files.length) return;
-  if (S.dirty && !(await ask('지금 고친 내용이 아직 저장 안 됐어요. 새로 만들까요?', '새로 만들기'))) return;
+  if (S.dirty && !S.saved && !(await ask('지금 고친 내용이 아직 저장 안 됐어요. 새로 만들까요?', '새로 만들기'))) return;
+  busy('읽는 중…');
+  const imgs = await toImgs(files);
+  if (!imgs.length) { busy(''); toast('넣을 사진·PDF 쪽이 없어요'); return; }
   busy('만드는 중…');
   try {
     const bin = atob(BLANK), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
@@ -1019,14 +1259,15 @@ async function newFromPhotos(files) {
     const mode = $('#psize').value, sz = S.pres.getElementsByTagNameNS(NS.p, 'sldSz')[0];
     let cx = 12192000, cy = 6858000;
     if (mode === 'a4p') { cx = 7560000; cy = 10692000; } else if (mode === 'a4l') { cx = 10692000; cy = 7560000; }
-    else if (mode === 'fit') { const im = await imgInfo(files[0]); if (im) { if (im.w >= im.h) { cx = 12192000; cy = Math.round(cx * im.h / im.w); } else { cy = 12192000; cx = Math.round(cy * im.w / im.h); } } }
+    else if (mode === 'fit') { const im = imgs[0]; if (im.w >= im.h) { cx = 12192000; cy = Math.round(cx * im.h / im.w); } else { cy = 12192000; cx = Math.round(cy * im.w / im.h); } }
     sz.setAttribute('cx', cx); sz.setAttribute('cy', cy); sz.removeAttribute('type');
-    const n = await addPhotoSlides(files);
+    const n = await addPhotoSlides(imgs);
     const bytes = await S.zip.generateAsync({type: 'uint8array', compression: 'STORE'});
-    const d = new Date(), nm = `사진모음_${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.pptx`;
+    const d = new Date(), pdfs = files.filter(isPdf);
+    const nm = files.length === 1 && pdfs.length === 1 ? files[0].name.replace(/\.pdf$/i, '') + '.pptx' : `사진모음_${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.pptx`;
     S.dirty = false;
     await loadBytes(bytes, nm, {dirty: true, isNew: true});
-    toast(`사진 ${n}장으로 PPTX를 만들었어요. [수정본 저장]으로 받으세요`, 4000);
+    toast(`${n}장으로 PPTX를 만들었어요. [수정본 저장]으로 받으세요`, 4000);
   } catch (e) {
     console.error(e); toast('만들지 못했어요. 사진 수를 줄여 다시 해 보세요'); busy('');
     if (S.bytes) { try { S.zip = await JSZip.loadAsync(S.bytes); await readStructure(); } catch (e2) {} }
@@ -1162,24 +1403,51 @@ function textItems(doc) {
 }
 const linesOf = tx => tx ? kids(tx, NS.a, 'p').map(ptext) : [''];
 let E = null;
+function picItems(doc) {
+  const out = [], tree = doc.getElementsByTagNameNS(NS.p, 'spTree')[0]; if (!tree) return out;
+  const walk = node => {
+    for (const c of node.children) {
+      if (c.namespaceURI !== NS.p) continue;
+      if (c.localName === 'pic') {
+        const bf = kid(c, NS.p, 'blipFill'), blip = bf && kid(bf, NS.a, 'blip'), emb = blip && blip.getAttributeNS(NS.r, 'embed');
+        const pr = c.getElementsByTagNameNS(NS.p, 'cNvPr')[0], sp = kid(c, NS.p, 'spPr'), xf = sp && kid(sp, NS.a, 'xfrm'), ext = xf && kid(xf, NS.a, 'ext');
+        if (emb) out.push({blip, rid: emb, id: pr ? pr.getAttribute('id') : '', name: pr ? pr.getAttribute('name') : '', cx: +(ext && ext.getAttribute('cx')) || 1, cy: +(ext && ext.getAttribute('cy')) || 1});
+      } else if (c.localName === 'grpSp') walk(c);
+    }
+  };
+  walk(tree); return out;
+}
+const IMG_MIME = {png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', svg: 'image/svg+xml'};
 async function openEditor(i, focusId) {
   const sp = S.slides[i]; if (!sp) return;
-  const doc = await rx(sp.path), items = textItems(doc);
-  E = {i, doc, items, path: sp.path};
-  $('#etitle').textContent = `${i + 1}쪽 글 고치기`;
+  const doc = await rx(sp.path), items = textItems(doc), pics = picItems(doc), rd = await rx(relsOf(sp.path));
+  E = {i, doc, items, pics, rels: rd, path: sp.path, picNew: {}, urls: []};
+  $('#etitle').textContent = `${i + 1}쪽 고치기`;
   const W = S.deck.size.width, H = S.deck.size.height;
   const body = $('#ebody');
-  body.innerHTML = `<div class="eprev" style="aspect-ratio:${W}/${H};max-height:36vh;width:min(100%,${Math.round(36 * W / H)}vh)"></div><p class="ehint">위 슬라이드에서 글자를 누르면 그 칸으로 가요. 줄 = 문단, 서식은 그대로 유지돼요.</p>` +
+  body.innerHTML = (S.simsa ? '<p class="warnbar">보험사 심의 자료로 보여요. 글자를 고쳐서 고객에게 보내면 광고심의 위반 소지가 있어요 — 형이 만든 자료에만 고치세요.</p>' : '') +
+    `<div class="eprev" style="aspect-ratio:${W}/${H};max-height:36vh;width:min(100%,${Math.round(36 * W / H)}vh)"></div><p class="ehint">위 슬라이드에서 글자·사진을 누르면 그 칸으로 가요. 줄 = 문단, 서식은 그대로 유지돼요.</p>` +
     (items.length ? items.map((it, n) => it.k === 'sp'
       ? `<div class="fld" data-id="${esc(it.id)}"><label for="f${n}">${esc(it.label)}</label><textarea id="f${n}" data-n="${n}" rows="1">${esc(linesOf(it.tx).join('\n'))}</textarea></div>`
       : `<div class="fld" data-id="${esc(it.id)}"><label>${esc(it.label)} <span>${it.rows.length}줄 × ${it.rows[0] ? it.rows[0].length : 0}칸</span></label><div class="tgrid"><table>${it.rows.map((r, ri) => '<tr>' + r.map((c, ci) => c.skip || !c.tx ? '<td></td>' : `<td><textarea data-n="${n}" data-r="${ri}" data-c="${ci}" rows="1" aria-label="${ri + 1}줄 ${ci + 1}칸">${esc(linesOf(c.tx).join('\n'))}</textarea></td>`).join('') + '</tr>').join('')}</table></div></div>`).join('')
-      : '<p class="empty">이 슬라이드에는 고칠 글자가 없어요 (사진·그림만 있는 장).</p>');
+      : (pics.length ? '' : '<p class="empty">이 슬라이드에는 고칠 글자·사진이 없어요 (배경·도형만 있는 장).</p>')) +
+    pics.map((pc, n) => `<div class="fld" data-id="${esc(pc.id)}"><label>사진 ${n + 1} <span>${esc(pc.name || '')}</span></label><div class="picrow"><img data-pi="${n}" alt=""><div><button class="btn quiet" type="button" data-pr="${n}">사진 바꾸기</button><p class="meta" data-ps="${n}">틀 크기·자리는 그대로, 넘치는 부분은 가운데 기준으로 잘려요</p></div></div></div>`).join('');
   const host = body.querySelector('.eprev'); host.appendChild(slideEl(i, true));
   $('#ed').hidden = false; pushOv('ed');
   fitHost(host); ro.observe(host);
   body.querySelectorAll('textarea').forEach(grow);
   body.scrollTop = 0;
   if (focusId) focusField(focusId);
+  const ed = E;
+  for (let n = 0; n < pics.length; n++) {
+    const r = rels(rd).find(x => x.getAttribute('Id') === pics[n].rid);
+    if (!r || r.getAttribute('TargetMode') === 'External') continue;
+    const t = resolve(sp.path, r.getAttribute('Target')), f = zfile(t), ext = (t.split('.').pop() || '').toLowerCase();
+    if (!f || !IMG_MIME[ext]) { const ps = body.querySelector(`[data-ps="${n}"]`); if (ps) ps.textContent = '미리보기가 안 되는 그림이에요 (바꾸기는 돼요)'; continue; }
+    const u = URL.createObjectURL(new Blob([await f.async('uint8array')], {type: IMG_MIME[ext]}));
+    if (E !== ed) { URL.revokeObjectURL(u); return; }
+    ed.urls.push(u); const im = body.querySelector(`[data-pi="${n}"]`); if (im) im.src = u;
+  }
 }
 function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
 function focusField(id) {
@@ -1191,10 +1459,36 @@ function focusField(id) {
 }
 $('#ebody').addEventListener('input', e => { if (e.target.tagName === 'TEXTAREA') { grow(e.target); E.changed = true; } });
 $('#ebody').addEventListener('click', e => {
+  const pb = e.target.closest('[data-pr]'); if (pb) { E.picTarget = +pb.dataset.pr; $('#picIn').click(); return; }
   const pv = e.target.closest('.eprev'); if (!pv) return;
   const hit = e.target.closest('[data-id]');
-  if (!hit || !focusField(hit.dataset.id)) toast('이 부분은 고칠 글자가 없어요');
+  if (!hit || !focusField(hit.dataset.id)) toast('이 부분은 여기서 고칠 수 없어요 (배경·바탕 디자인)');
 });
+$('#picIn').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !E) return;
+  const im = await imgInfo(f); if (!im) { toast('이 사진은 열 수 없어요'); return; }
+  im.name = f.name; const n = E.picTarget; E.picNew[n] = im; E.changed = true;
+  const u = URL.createObjectURL(new Blob([im.bytes], {type: im.type})); E.urls.push(u);
+  const img = $('#ebody').querySelector(`[data-pi="${n}"]`); if (img) img.src = u;
+  const ps = $('#ebody').querySelector(`[data-ps="${n}"]`); if (ps) ps.textContent = '바꿈 — [반영]을 누르면 적용돼요';
+};
+function applyPic(ed, ct, pc, im) {
+  ctDefault(ct, im.ext, im.type);
+  const mp = freeName('ppt/media/image', '.' + im.ext); put(mp, im.bytes);
+  const rid = addRel(ed.rels, T_IMAGE, relTarget(ed.path, mp));
+  pc.blip.setAttributeNS(NS.r, 'r:embed', rid);
+  kids(pc.blip, NS.a, 'extLst').forEach(x => x.remove());
+  const bf = pc.blip.parentNode;
+  kids(bf, NS.a, 'srcRect').forEach(x => x.remove());
+  const fa = pc.cx / pc.cy, ia = im.w / im.h;
+  if (Math.abs(ia - fa) / fa > .01) {
+    const sr = ed.doc.createElementNS(NS.a, 'a:srcRect');
+    if (ia > fa) { const c = Math.round((1 - fa / ia) / 2 * 100000); sr.setAttribute('l', c); sr.setAttribute('r', c); }
+    else { const c = Math.round((1 - ia / fa) / 2 * 100000); sr.setAttribute('t', c); sr.setAttribute('b', c); }
+    pc.blip.after(sr);
+  }
+  if (!kids(bf, NS.a, 'stretch').length && !kids(bf, NS.a, 'tile').length) { const st = ed.doc.createElementNS(NS.a, 'a:stretch'); st.appendChild(ed.doc.createElementNS(NS.a, 'a:fillRect')); bf.appendChild(st); }
+}
 async function applyEditor() {
   if (!E) return;
   let n = 0;
@@ -1203,10 +1497,21 @@ async function applyEditor() {
     const tx = it.k === 'sp' ? it.tx : it.rows[+t.dataset.r][+t.dataset.c].tx;
     if (tx && setLines(tx, lines)) n++;
   });
-  const ed = E, i = ed.i;
+  const ed = E, i = ed.i, keys = Object.keys(ed.picNew), m = ed.rels ? keys.length : 0;
   closeOv();
-  if (!n) { toast('바뀐 글자가 없어요'); return; }
-  await op(async () => { wx(ed.path, ed.doc); await commit(`${i + 1}쪽 글 ${n}곳을 고쳤어요`); });
+  if (!n && !m) { toast('바뀐 게 없어요'); return; }
+  await op(async () => {
+    if (m) {
+      const ct = await ctDoc(), olds = new Set(keys.map(k => ed.pics[k].rid));
+      keys.forEach(k => applyPic(ed, ct, ed.pics[k], ed.picNew[k]));
+      const used = new Set(); for (const el of ed.doc.getElementsByTagName('*')) for (const at of el.attributes) if (at.namespaceURI === NS.r) used.add(at.value);
+      rels(ed.rels).filter(r => olds.has(r.getAttribute('Id')) && !used.has(r.getAttribute('Id'))).forEach(r => r.remove());
+      wx('[Content_Types].xml', ct); wx(relsOf(ed.path), ed.rels);
+    }
+    wx(ed.path, ed.doc);
+    if (m) await gc();
+    await commit(`${i + 1}쪽 ` + [n ? `글 ${n}곳` : '', m ? `사진 ${m}장` : ''].filter(Boolean).join('·') + '을 고쳤어요');
+  });
 }
 $('#eApply').addEventListener('click', applyEditor);
 $('#eCancel').addEventListener('click', async () => { if (E && E.changed && !(await ask('고친 글자를 버릴까요?', '버리기'))) return; closeOv(); });
@@ -1276,7 +1581,8 @@ document.addEventListener('keydown', e => {
 const stack = []; let skipPop = 0;
 const HIST = !IN_CLAUDE;
 function pushOv(id) { stack.push(id); if (HIST) try { history.pushState({ov: id}, ''); } catch (e) {} }
-function hideTop() { const id = stack.pop(); if (id) $('#' + id).hidden = true; if (id === 'ed') E = null; }
+function hideTop() { const id = stack.pop(); if (id) $('#' + id).hidden = true; if (id === 'ed') edDone(); }
+function edDone() { if (E && E.urls) E.urls.forEach(u => URL.revokeObjectURL(u)); E = null; }
 function closeOv() { if (!stack.length) return; hideTop(); if (HIST) try { skipPop++; history.back(); } catch (e) { skipPop = 0; } }
 window.addEventListener('popstate', () => { if (skipPop) { skipPop--; return; } if (stack.length) hideTop(); });
 
@@ -1299,22 +1605,87 @@ async function slideCanvas(i, longSide) {
 const toBlob = (c, q) => new Promise(r => c.toBlob(r, 'image/jpeg', q));
 const baseName = () => S.name.replace(/\.(pptx|ppsx|potx)$/i, '');
 const pad = (i, n) => String(i + 1).padStart(String(n).length < 2 ? 2 : String(n).length, '0');
-let JP = [], PD = null;
-function resetConv() { JP = []; PD = null; $('#jouts').innerHTML = ''; ['#jacts', '#jhint', '#pacts', '#txtOut', '#tacts', '#jbar', '#pbar'].forEach(s => $(s).hidden = true); }
+let JP = [], PD = null, LG = [];
+function resetOuts() {
+  JP = []; PD = null; LG = []; $('#jouts').innerHTML = ''; $('#louts').innerHTML = '';
+  ['#jacts', '#jhint', '#pacts', '#lacts', '#txtOut', '#tacts', '#jbar', '#pbar', '#lbar'].forEach(s => $(s).hidden = true);
+}
+function resetConv() { resetOuts(); if (S.deck) { if ($('#selBox').hidden === false) renderSelGrid(); renderRange(); } }
+const qualKey = () => (document.querySelector('input[name=q]:checked') || {}).value || 'std';
+function picked() { const n = S.deck ? S.deck.slides.length : 0, a = []; for (let i = 0; i < n; i++) if (!S.sel || S.sel.has(i)) a.push(i); return a; }
+function rangeLabel(a) {
+  const out = []; let st = null, pv = null;
+  for (const i of a.concat([-9])) { if (st === null) { st = pv = i; continue; } if (i === pv + 1) { pv = i; continue; } out.push(st === pv ? `${st + 1}` : `${st + 1}-${pv + 1}`); st = pv = i; }
+  return out.join(', ');
+}
+function renderRange() {
+  const n = S.deck.slides.length, a = picked(), k = a.length;
+  $('#rangeTxt').innerHTML = k === n ? `보낼 장: <b>전체 ${n}장</b>` : k ? `보낼 장: <b>${k}장</b> / ${n}장 <span class="meta">(${esc(rangeLabel(a))}쪽)</span>` : '보낼 장: <b>0장</b> — 한 장 이상 골라 주세요';
+  $('#selCnt').textContent = `${k}장 고름`;
+  ['#mkJpg', '#mkLong', '#mkPdf', '#mkTxt'].forEach(sl => $(sl).disabled = !k);
+}
+let selIo = null;
+function renderSelGrid() {
+  const g = $('#selGrid'), W = S.deck.size.width, H = S.deck.size.height;
+  if (selIo) selIo.disconnect();
+  selIo = new IntersectionObserver(ents => ents.forEach(en => { if (!en.isIntersecting) return; const h = en.target; selIo.unobserve(h); h.replaceChildren(slideEl(+h.dataset.i, true)); fitHost(h); }), {root: g, rootMargin: '300px'});
+  g.innerHTML = S.deck.slides.map((x, i) => `<button type="button" class="sel" data-s="${i}" aria-pressed="${!S.sel || S.sel.has(i)}" aria-label="${i + 1}쪽"><div class="st" data-i="${i}" style="aspect-ratio:${W}/${H}"></div><span class="sn">${i + 1}</span><span class="ck"></span></button>`).join('');
+  g.querySelectorAll('.st').forEach(h => selIo.observe(h));
+  ro.observe(g);
+}
+$('#pickRange').onclick = () => { const b = $('#selBox'), open = b.hidden; b.hidden = !open; $('#pickRange').setAttribute('aria-expanded', open); $('#pickRange').textContent = open ? '고르기 닫기' : '장 고르기'; if (open) renderSelGrid(); };
+$('#selGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  const i = +b.dataset.s; if (!S.sel) S.sel = new Set(S.deck.slides.map((x, k) => k));
+  if (S.sel.has(i)) S.sel.delete(i); else S.sel.add(i);
+  if (S.sel.size === S.deck.slides.length) S.sel = null;
+  b.setAttribute('aria-pressed', !S.sel || S.sel.has(i)); resetOuts(); renderRange();
+});
+$('#selAll').onclick = () => { S.sel = null; resetOuts(); renderSelGrid(); renderRange(); };
+$('#selNone').onclick = () => { S.sel = new Set(); resetOuts(); renderSelGrid(); renderRange(); };
+const LONG_W = {kakao: 1080, std: 1080, sharp: 1440};
+async function makeLong() {
+  const idx = picked(); if (!idx.length) return;
+  const w = LONG_W[qualKey()], q = qual().q, gap = $('#lGap').checked ? Math.round(w * .03) : 0;
+  const W = S.deck.size.width, H = S.deck.size.height, sh = Math.round(w * H / W), MAXH = 15000;
+  const per = Math.max(1, Math.floor((MAXH + gap) / (sh + gap))), parts = [];
+  for (let i = 0; i < idx.length; i += per) parts.push(idx.slice(i, i + per));
+  LG = []; $('#louts').innerHTML = ''; $('#lacts').hidden = true; $('#mkLong').disabled = true;
+  let done = 0;
+  try {
+    for (let pi = 0; pi < parts.length; pi++) {
+      const ids = parts[pi], c = document.createElement('canvas'); c.width = w; c.height = ids.length * sh + (ids.length - 1) * gap;
+      const x = c.getContext('2d'); x.fillStyle = gap ? '#e6e6ea' : '#fff'; x.fillRect(0, 0, c.width, c.height);
+      for (let k = 0; k < ids.length; k++) {
+        const sc = await slideCanvas(ids[k], w * Math.max(W, H) / W);
+        x.drawImage(sc, 0, k * (sh + gap), w, sh);
+        done++; prog('#lbar', done / idx.length); $('#mkLong').textContent = `만드는 중 ${done} / ${idx.length}`; await sleep(0);
+      }
+      const blob = await toBlob(c, q), name = parts.length > 1 ? `${baseName()}_긴이미지_${pi + 1}.jpg` : `${baseName()}_긴이미지.jpg`;
+      LG.push({name, blob});
+      const u = URL.createObjectURL(blob);
+      $('#louts').insertAdjacentHTML('beforeend', `<button type="button" data-l="${pi}" aria-label="긴 이미지 ${pi + 1} 저장"><img src="${u}" alt="" style="max-height:220px;object-fit:cover;object-position:top"><span class="num">${parts.length > 1 ? pi + 1 + ' · ' : ''}${ids.length}장 · ${kb(blob.size)}</span></button>`);
+    }
+    $('#lacts').hidden = false;
+    toast(parts.length > 1 ? `길어서 ${parts.length}장으로 나눠 만들었어요` : '긴 이미지를 만들었어요');
+  } catch (e) { console.error(e); toast('긴 이미지를 만들지 못했어요'); }
+  finally { prog('#lbar', null); $('#mkLong').disabled = false; $('#mkLong').textContent = '긴 이미지 다시 만들기'; }
+}
 function prog(sel, v) { const b = $(sel); b.hidden = v == null; if (v != null) b.firstElementChild.style.width = Math.round(v * 100) + '%'; }
 async function makeJpgs() {
-  const q = qual(), n = S.deck.slides.length; JP = [];
+  const q = qual(), n = S.deck.slides.length, idx = picked(); JP = [];
   $('#jouts').innerHTML = ''; $('#jacts').hidden = $('#jhint').hidden = true; $('#mkJpg').disabled = true;
   try {
-    for (let i = 0; i < n; i++) {
-      prog('#jbar', i / n); $('#mkJpg').textContent = `만드는 중 ${i + 1} / ${n}`;
+    for (let k = 0; k < idx.length; k++) {
+      const i = idx[k];
+      prog('#jbar', k / idx.length); $('#mkJpg').textContent = `만드는 중 ${k + 1} / ${idx.length}`;
       const c = await slideCanvas(i, q.w), blob = await toBlob(c, q.q);
       const name = `${baseName()}_${pad(i, n)}.jpg`; JP.push({name, blob});
       const u = URL.createObjectURL(blob);
-      $('#jouts').insertAdjacentHTML('beforeend', `<button type="button" data-j="${i}" aria-label="${i + 1}쪽 JPG 저장"><img src="${u}" alt=""><span class="num">${i + 1} · ${kb(blob.size)}</span></button>`);
+      $('#jouts').insertAdjacentHTML('beforeend', `<button type="button" data-j="${k}" aria-label="${i + 1}쪽 JPG 저장"><img src="${u}" alt=""><span class="num">${i + 1} · ${kb(blob.size)}</span></button>`);
       await sleep(0);
     }
-    $('#jacts').hidden = $('#jhint').hidden = false; toast(`JPG ${n}장 만들었어요`);
+    $('#jacts').hidden = $('#jhint').hidden = false; toast(`JPG ${idx.length}장 만들었어요`);
   } catch (e) { console.error(e); toast('JPG를 만들지 못했어요'); }
   finally { prog('#jbar', null); $('#mkJpg').disabled = false; $('#mkJpg').textContent = 'JPG 다시 만들기'; }
 }
@@ -1344,15 +1715,16 @@ function jpgPdf(pages, Wpt, Hpt) {
   return new Blob(parts, {type: 'application/pdf'});
 }
 async function makePdf() {
-  const q = qual(), n = S.deck.slides.length, pages = [];
+  const q = qual(), N = S.deck.slides.length, idx = picked(), n = idx.length, pages = [];
   $('#mkPdf').disabled = true; $('#pacts').hidden = true;
   try {
-    for (let i = 0; i < n; i++) {
-      prog('#pbar', i / n); $('#mkPdf').textContent = `만드는 중 ${i + 1} / ${n}`;
+    for (let k = 0; k < n; k++) {
+      const i = idx[k];
+      prog('#pbar', k / n); $('#mkPdf').textContent = `만드는 중 ${k + 1} / ${n}`;
       const c = await slideCanvas(i, q.w), b = await toBlob(c, q.q);
       pages.push({bytes: new Uint8Array(await b.arrayBuffer()), w: c.width, h: c.height}); await sleep(0);
     }
-    PD = {name: baseName() + '.pdf', blob: jpgPdf(pages, S.deck.size.width, S.deck.size.height)};
+    PD = {name: baseName() + (n < N ? `_${n}장` : '') + '.pdf', blob: jpgPdf(pages, S.deck.size.width, S.deck.size.height)};
     $('#pinfo').textContent = `${n}쪽 · ${kb(PD.blob.size)}`; $('#pacts').hidden = false; toast('PDF를 만들었어요');
   } catch (e) { console.error(e); toast('PDF를 만들지 못했어요'); }
   finally { prog('#pbar', null); $('#mkPdf').disabled = false; $('#mkPdf').textContent = 'PDF 다시 만들기'; }
@@ -1366,7 +1738,7 @@ async function notesText(sp) {
 }
 async function makeTxt() {
   const out = [], withN = $('#withNotes').checked;
-  for (let i = 0; i < S.slides.length; i++) {
+  for (const i of picked()) {
     const doc = await rx(S.slides[i].path), lines = [];
     for (const it of textItems(doc)) {
       if (it.k === 'sp') lines.push(...linesOf(it.tx).map(l => l.replace(/↵/g, ' ')).filter(l => l.trim()));
@@ -1381,6 +1753,14 @@ async function makeTxt() {
 $('#mkJpg').onclick = makeJpgs;
 $('#mkPdf').onclick = makePdf;
 $('#mkTxt').onclick = makeTxt;
+$('#mkLong').onclick = makeLong;
+$('#louts').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) { const p = LG[+b.dataset.l]; saveFile(p.name, p.blob); } });
+$('#lSave').onclick = async () => { if (!LG.length) return; if (LG.length === 1) return saveFile(LG[0].name, LG[0].blob); busy('ZIP 묶는 중…'); const z = new JSZip(); LG.forEach(p => z.file(p.name, p.blob)); const b = await z.generateAsync({type: 'blob', compression: 'STORE'}); busy(''); saveFile(baseName() + '_긴이미지.zip', b); };
+$('#lShare').onclick = () => shareFiles(LG.map(p => new File([p.blob], p.name, {type: 'image/jpeg'})), baseName());
+$('#lDir').onclick = () => saveToFolder(LG);
+$('#jDir').onclick = () => saveToFolder(JP);
+$('#pDir').onclick = () => PD && saveToFolder([PD]);
+document.querySelectorAll('input[name=q]').forEach(r => r.addEventListener('change', resetOuts));
 $('#jouts').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (b) { const p = JP[+b.dataset.j]; saveFile(p.name, p.blob); } });
 $('#jZip').onclick = async () => { if (!JP.length) return; busy('ZIP 묶는 중…'); const z = new JSZip(); JP.forEach(p => z.file(p.name, p.blob)); const b = await z.generateAsync({type: 'blob', compression: 'STORE'}); busy(''); saveFile(baseName() + '_JPG.zip', b); };
 $('#jShare').onclick = () => shareFiles(JP.map(p => new File([p.blob], p.name, {type: 'image/jpeg'})), baseName());
@@ -1389,47 +1769,182 @@ $('#pShare').onclick = () => PD && shareFiles([new File([PD.blob], PD.name, {typ
 $('#tCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#txtOut').value); toast('복사했어요'); } catch (e) { $('#txtOut').select(); toast('글을 길게 눌러 복사해 주세요'); } };
 $('#tSave').onclick = () => saveFile(baseName() + '_글.txt', new Blob(['﻿' + $('#txtOut').value], {type: 'text/plain'}));
 
+/* ---------- 바꾸기·점검 ---------- */
+const WARN = [
+  ['가격 표현', ['저렴', '싸게', '절약', '갈아타', '갈아 타', '반값']],
+  ['단정 표현', ['무조건', '100%', '평생 보장', '확정 지급', '손해 없']],
+  ['기존 계약 깎아내리기', ['잘못 가입', '쓸모없', '엉터리', '해지하세요', '깨세요']],
+  ['공포 표현', ['큰일 납니다', '파산', '망합니다', '끝장']]
+];
+const TITLES = new Set('고객 사장 선생 부장 과장 차장 대표 회원 가입자 계약자 설계사 팀장 원장 실장 이사 본부장 지점장 여러분 어르신 부모 보호자 피보험자 수익자 담당자 교수 박사 의사 회장 소장 대리 주임 사원 부모님 할머 할아버 아버 어머 선배 후배 형 누나 언니 오빠 손님 사모 따님 아드 자녀 가족 귀하 우리'.split(' '));
+const RX_RRN = /(?<!\d)\d{6}\s?[-–]\s?[1-8]\d{6}(?!\d)/g, RX_CARD = /(?<!\d)\d{4}[-\s]\d{4}[-\s]\d{4}[-\s]\d{4}(?!\d)/g, RX_PHONE = /(?<!\d)01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g;
+const RX_NAME = /([가-힣]{2,4})\s?(?:고객님|님)(?=[\s,.:!?)께의은는이을를과와에]|$)/g;
+const RX_SIMSA = /심의필|광고\s?심의|준법감시인|심의\s?번호|협회\s?심의/;
+async function slideTexts() {
+  const out = [];
+  for (let i = 0; i < S.slides.length; i++) {
+    const doc = await rx(S.slides[i].path), lines = [];
+    for (const it of textItems(doc)) {
+      if (it.k === 'sp') lines.push(...linesOf(it.tx));
+      else it.rows.forEach(r => r.forEach(c => { if (!c.skip && c.tx) lines.push(...linesOf(c.tx)); }));
+    }
+    out.push({i, text: lines.join('\n').replace(/↵/g, ' '), notes: await notesText(S.slides[i])});
+  }
+  return out;
+}
+const maskNum = m => m.replace(/\d(?=(?:\D*\d){4})/g, '*');
+let chkT = null;
+function queueCheck() { clearTimeout(chkT); chkT = setTimeout(() => runCheck(!$('#pChk') || $('#pChk').hidden).catch(e => console.error(e)), 250); }
+async function runCheck(silent) {
+  if (!S.deck) return [];
+  const data = await slideTexts(), out = [], cust = $('#custName').value.trim();
+  const add = (lvl, t, d, sl, act) => out.push({lvl, t, d, sl: [...new Set(sl)].sort((a, b) => a - b), act});
+  const scan = (rx, notes) => { const sl = [], ex = []; data.forEach(x => { const m = (x.text + (notes ? '\n' + x.notes : '')).match(rx); if (m) { sl.push(x.i); ex.push(...m); } }); return {sl, ex}; };
+  let r = scan(RX_RRN, true); if (r.sl.length) add('red', '주민번호처럼 보이는 숫자', [...new Set(r.ex)].slice(0, 3).map(maskNum).join(' · '), r.sl);
+  r = scan(RX_CARD, true); if (r.sl.length) add('red', '카드번호처럼 보이는 숫자', [...new Set(r.ex)].slice(0, 3).map(maskNum).join(' · '), r.sl);
+  r = scan(RX_PHONE, true); if (r.sl.length) add('orange', '전화번호', [...new Set(r.ex)].slice(0, 3).map(maskNum).join(' · ') + ' — 형 번호면 괜찮아요', r.sl);
+  const names = new Map();
+  data.forEach(x => { for (const m of (x.text + '\n' + x.notes).matchAll(RX_NAME)) { const nm = m[1]; if (TITLES.has(nm) || [...TITLES].some(t => t.length > 1 && nm.endsWith(t))) continue; if (!names.has(nm)) names.set(nm, []); names.get(nm).push(x.i); } });
+  if (cust) {
+    const other = [...names].filter(([nm]) => nm !== cust && !cust.includes(nm) && !nm.includes(cust));
+    if (other.length) add('red', '이번 고객이 아닌 이름', other.map(([nm, sl]) => `${nm}(${[...new Set(sl)].map(i => i + 1).join('·')}쪽)`).join(', '), other.flatMap(o => o[1]));
+  } else if (names.size) add('info', '이름으로 보이는 말', [...names].map(([nm, sl]) => `${nm}(${[...new Set(sl)].map(i => i + 1).join('·')}쪽)`).join(', ') + ' — 위에 이번 고객 이름을 넣으면 다른 이름을 골라 줘요', [...names.values()].flat());
+  for (const [g, words] of WARN) {
+    const hit = []; const sl = [];
+    data.forEach(x => words.forEach(w => { if (x.text.includes(w)) { hit.push(w); sl.push(x.i); } }));
+    if (hit.length) add('orange', g, [...new Set(hit)].map(w => `'${w}'`).join(', ') + ' — 고객용이면 고쳐 쓰세요', sl);
+  }
+  const sim = data.filter(x => RX_SIMSA.test(x.text + '\n' + x.notes)).map(x => x.i);
+  S.simsa = sim.length > 0;
+  if (sim.length) add(S.dirty && !S.isNew ? 'red' : 'info', '보험사 심의 자료로 보여요', S.dirty && !S.isNew ? '고친 상태예요. 글자를 고친 심의 자료를 고객에게 보내면 광고심의 위반 소지 — 원본 그대로 보내거나 장만 골라 보내세요.' : '글자는 고치지 말고 원본 그대로 보내거나, 필요한 장만 골라 JPG·PDF로 보내세요.', sim);
+  const nt = data.filter(x => x.notes).map(x => x.i);
+  if (nt.length) add('info', `발표자 노트 ${nt.length}장`, 'PPTX 파일로 보내면 고객도 노트를 볼 수 있어요. JPG·PDF에는 안 들어가요.', nt, 'notes');
+  const hd = (S.hidden || []).map((h, i) => h ? i : -1).filter(i => i >= 0);
+  if (hd.length) add('info', `숨김 슬라이드 ${hd.length}장`, 'PPTX 파일로 보내면 고객이 볼 수 있어요.', hd, 'hidden');
+  if (!out.some(x => x.lvl !== 'info')) out.unshift({lvl: 'ok', t: '걸린 것 없음', d: '주민번호·카드번호·다른 이름·주의 표현을 못 찾았어요.', sl: []});
+  S.issues = out; S.issuesVer = S.ver;
+  const bad = out.filter(x => x.lvl === 'red' || x.lvl === 'orange').length;
+  $('#chkBadge').hidden = !bad; $('#chkBadge').textContent = bad;
+  if (!silent) renderIssues(out);
+  return out;
+}
+function renderIssues(list) {
+  $('#issues').innerHTML = list.map(x => `<li class="${x.lvl}"><b>${x.lvl === 'red' ? '꼭 확인 · ' : x.lvl === 'orange' ? '확인 · ' : ''}${esc(x.t)}</b><span class="dt">${esc(x.d)}</span>${x.sl.length ? `<div class="chips">${x.sl.slice(0, 20).map(i => `<button type="button" data-go="${i}">${i + 1}쪽</button>`).join('')}</div>` : ''}</li>`).join('');
+  $('#chkActs').hidden = !list.some(x => x.act);
+  $('#clrNotes').hidden = !list.some(x => x.act === 'notes'); $('#delHidden').hidden = !list.some(x => x.act === 'hidden');
+}
+$('#issues').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) openEditor(+b.dataset.go); });
+$('#runChk').onclick = async () => { busy('점검 중…'); try { await runCheck(false); } finally { busy(''); } };
+$('#custName').addEventListener('change', () => runCheck(false));
+async function clearNotes() {
+  if (!(await ask('모든 슬라이드의 발표자 노트를 비울까요? 저장하기 전에는 되돌리기로 살릴 수 있어요.', '비우기'))) return;
+  await op(async () => {
+    let n = 0;
+    for (const sp of S.slides) {
+      const r = rels(await rx(relsOf(sp.path))).find(x => /\/notesSlide$/.test(x.getAttribute('Type'))); if (!r) continue;
+      const np = resolve(sp.path, r.getAttribute('Target')), doc = await rx(np); if (!doc) continue;
+      let ch = false;
+      for (const s2 of doc.getElementsByTagNameNS(NS.p, 'sp')) { if (phType(s2) !== 'body') continue; const tx = kid(s2, NS.p, 'txBody'); if (tx && linesOf(tx).join('').trim()) { setLines(tx, ['']); ch = true; } }
+      if (ch) { wx(np, doc); n++; }
+    }
+    if (!n) { toast('비울 노트가 없어요'); return; }
+    await commit(`발표자 노트 ${n}장을 비웠어요`);
+    if (!$('#pChk').hidden) runCheck(false);
+  });
+}
+$('#clrNotes').onclick = clearNotes;
+$('#delHidden').onclick = async () => { await delHidden(); if (!$('#pChk').hidden) runCheck(false); };
+let FQ = '';
+function paras(it) { return it.k === 'sp' ? kids(it.tx, NS.a, 'p') : it.rows.flat().filter(c => !c.skip && c.tx).flatMap(c => kids(c.tx, NS.a, 'p')); }
+async function findAll(q) {
+  const res = []; let total = 0;
+  for (let i = 0; i < S.slides.length; i++) {
+    const doc = await rx(S.slides[i].path);
+    for (const it of textItems(doc)) for (const p of paras(it)) { const t = ptext(p), c = t.split(q).length - 1; if (c) { total += c; res.push({i, label: it.label, t}); } }
+  }
+  return {res, total};
+}
+$('#fGo').onclick = async () => {
+  const q = $('#fFind').value; if (!q) { toast('찾을 말을 넣어 주세요'); return; }
+  busy('찾는 중…'); let r; try { r = await findAll(q); } finally { busy(''); }
+  FQ = r.total ? q : ''; $('#fAll').disabled = !r.total;
+  $('#fCount').hidden = false; $('#fCount').textContent = r.total ? `${r.total}곳 · ${new Set(r.res.map(x => x.i)).size}장에서 찾았어요` : '찾은 곳이 없어요';
+  const mark = t => esc(t.replace(/↵/g, ' ')).split(esc(q)).join(`<mark>${esc(q)}</mark>`);
+  $('#fList').innerHTML = r.res.slice(0, 60).map(x => `<li><b>${x.i + 1}쪽</b> · ${esc(x.label)} — ${mark(x.t.length > 120 ? x.t.slice(0, 120) + '…' : x.t)}</li>`).join('');
+};
+$('#fFind').addEventListener('input', () => { $('#fAll').disabled = true; FQ = ''; });
+$('#fAll').onclick = async () => {
+  const q = FQ, r2 = $('#fRep').value; if (!q) return;
+  if (S.simsa && !(await ask('보험사 심의 자료로 보여요. 고친 뒤 고객에게 보내면 광고심의 위반 소지가 있어요. 그래도 바꿀까요?', '바꾸기'))) return;
+  if (!(await ask(`'${q}'을(를) ${r2 ? `'${r2}'(으)로` : '지워서'} 모두 바꿀까요? 서식은 그대로예요.`, '모두 바꾸기'))) return;
+  await op(async () => {
+    let n = 0;
+    for (const sp of S.slides) {
+      const doc = await rx(sp.path); let ch = false;
+      for (const it of textItems(doc)) for (const p of paras(it)) { const t = ptext(p); if (t.includes(q)) { n += t.split(q).length - 1; setPara(p, t.split(q).join(r2)); ch = true; } }
+      if (ch) wx(sp.path, doc);
+    }
+    await commit(`'${q}' ${n}곳을 바꿨어요`);
+  });
+  $('#fAll').disabled = true; FQ = ''; $('#fList').innerHTML = ''; $('#fCount').hidden = true;
+};
+async function precheck() {
+  const list = (S.issuesVer === S.ver && S.issues) ? S.issues : await runCheck(true);
+  const bad = list.filter(x => x.lvl === 'red' || x.lvl === 'orange');
+  const notes = list.find(x => x.act === 'notes'), hid = list.find(x => x.act === 'hidden');
+  const all = bad.concat([notes, hid].filter(Boolean));
+  if (!all.length || S.ackVer === S.ver) return true;
+  const ok = await ask(`보내기 전 점검: ${all.map(x => x.t).slice(0, 3).join(' · ')}${all.length > 3 ? ' …' : ''}. 이대로 저장할까요?`, '이대로 저장', '점검 보기');
+  if (ok) { S.ackVer = S.ver; return true; }
+  setTab('chk'); return false;
+}
+
 /* ---------- 저장 ---------- */
 async function buildOut() {
   const z = await JSZip.loadAsync(S.bytes);
   return z.generateAsync({type: 'blob', compression: 'DEFLATE', compressionOptions: {level: 6}, mimeType: MIME[S.ext] || MIME.pptx});
 }
 const outName = () => S.dirty && !S.isNew ? `${baseName()}_수정.${S.ext}` : S.name;
-$('#save').onclick = async () => { busy('저장 파일 만드는 중…'); let b; try { b = await buildOut(); } finally { busy(''); } if (b) { await saveFile(outName(), b); if (!IN_CLAUDE || DL) S.saved = true; } };
-$('#shareP').onclick = async () => { busy('보낼 파일 만드는 중…'); let b; try { b = await buildOut(); } finally { busy(''); } if (b) shareFiles([new File([b], outName(), {type: MIME[S.ext] || MIME.pptx})], outName()); };
+$('#save').onclick = async () => { if (!(await precheck())) return; busy('저장 파일 만드는 중…'); let b; try { b = await buildOut(); } finally { busy(''); } if (b) { await saveFile(outName(), b); if (!IN_CLAUDE || DL) S.saved = true; } };
+$('#saveDir').onclick = async () => { if (!(await precheck())) return; busy('저장 파일 만드는 중…'); let b; try { b = await buildOut(); } finally { busy(''); } if (b) { await saveToFolder([{name: outName(), blob: b}]); S.saved = true; } };
+$('#shareP').onclick = async () => { if (!(await precheck())) return; busy('보낼 파일 만드는 중…'); let b; try { b = await buildOut(); } finally { busy(''); } if (b) shareFiles([new File([b], outName(), {type: MIME[S.ext] || MIME.pptx})], outName()); };
 $('#undo').onclick = undo;
 $('#close').onclick = async () => {
   if (S.dirty && !S.saved && !(await ask('고친 내용을 저장하지 않고 닫을까요?', '닫기'))) return;
-  Object.assign(S, {zip: null, bytes: null, deck: null, slides: [], undo: [], dirty: false, saved: false});
-  $('#deck').hidden = true; $('#start').hidden = false; $('#home').hidden = isApp; $('#grid').innerHTML = ''; resetConv();
+  Object.assign(S, {zip: null, bytes: null, deck: null, slides: [], undo: [], dirty: false, saved: false, sel: null, issues: null, simsa: false});
+  $('#deck').hidden = true; $('#start').hidden = false; $('#home').hidden = isApp; $('#grid').innerHTML = ''; $('#selGrid').innerHTML = ''; $('#selBox').hidden = true; $('#pickRange').textContent = '장 고르기';
+  $('#issues').innerHTML = ''; $('#chkBadge').hidden = true; $('#fList').innerHTML = ''; $('#fCount').hidden = true; resetOuts(); renderRecent();
 };
 window.addEventListener('beforeunload', e => { if (S.dirty && !S.saved) { e.preventDefault(); e.returnValue = ''; } });
 
 function setTab(t) {
-  $('#tEdit').setAttribute('aria-selected', t === 'edit'); $('#tConv').setAttribute('aria-selected', t === 'conv');
-  $('#pEdit').hidden = t !== 'edit'; $('#pConv').hidden = t !== 'conv';
+  [['edit', '#tEdit', '#pEdit'], ['conv', '#tConv', '#pConv'], ['chk', '#tChk', '#pChk']].forEach(([k, tb, pn]) => { $(tb).setAttribute('aria-selected', t === k); $(pn).hidden = t !== k; });
   if (t === 'edit') fitAll();
+  if (t === 'conv' && S.deck) { renderRange(); if (!$('#selBox').hidden) fitAll(); }
+  if (t === 'chk' && S.deck) { if (S.issues && S.issuesVer === S.ver) renderIssues(S.issues); else runCheck(false); }
 }
 $('#tEdit').onclick = () => setTab('edit');
 $('#tConv').onclick = () => setTab('conv');
+$('#tChk').onclick = () => setTab('chk');
 
 /* ---------- 파일 받기 ---------- */
-$('#pick').onclick = e => { e.stopPropagation(); $('#file').click(); };
-$('#drop').onclick = () => $('#file').click();
-$('#drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#file').click(); } };
+$('#pick').onclick = e => { e.stopPropagation(); pickPptx(); };
+$('#drop').onclick = () => pickPptx();
+$('#drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickPptx(); } };
 $('#file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; openFile(f); };
 $('#pickPhotos').onclick = () => $('#photos').click();
 $('#photos').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; newFromPhotos(fs); };
 $('#addPhotos').onclick = () => $('#photos2').click();
-$('#photos2').onchange = async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; await op(async () => { const n = await addPhotoSlides(fs); await commit(`사진 슬라이드 ${n}장을 맨 뒤에 붙였어요`); }); };
+async function addMore(fs) { if (!fs.length) return; busy('읽는 중…'); const imgs = await toImgs(fs); if (!imgs.length) { busy(''); toast('넣을 사진·PDF 쪽이 없어요'); return; } await op(async () => { const n = await addPhotoSlides(imgs); await commit(`슬라이드 ${n}장을 맨 뒤에 붙였어요`); }); }
+$('#photos2').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; addMore(fs); };
 ['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); if (!$('#start').hidden) $('#drop').classList.add('on'); }));
 ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('#drop').classList.remove('on'); }));
 document.addEventListener('drop', e => {
   const fs = [...(e.dataTransfer ? e.dataTransfer.files : [])]; if (!fs.length) return;
   const p = fs.find(f => /\.(pptx|ppsx|potx|ppt)$/i.test(f.name));
   if (p) openFile(p);
-  else if (fs.every(f => /^image\//.test(f.type))) { if (S.deck) op(async () => { const n = await addPhotoSlides(fs); await commit(`사진 슬라이드 ${n}장을 맨 뒤에 붙였어요`); }); else newFromPhotos(fs); }
-  else toast('PPTX 파일이나 사진을 놓아 주세요');
+  else if (fs.every(f => /^image\//.test(f.type) || isPdf(f))) { if (S.deck) addMore(fs); else newFromPhotos(fs); }
+  else toast('PPTX·PDF 파일이나 사진을 놓아 주세요');
 });
 
 if (typeof JSZip === 'undefined' || typeof pptxtojson === 'undefined') $('#loaderr').hidden = false;
@@ -1451,12 +1966,13 @@ window.addEventListener('appinstalled', () => { $('#install').hidden = true; toa
     const c = await caches.open('pptx-share'), fs = [];
     for (const k of await c.keys()) { const r = await c.match(k); fs.push(new File([await r.blob()], decodeURIComponent(r.headers.get('x-name') || 'shared.pptx'), {type: r.headers.get('content-type') || ''})); await c.delete(k); }
     const p = fs.find(f => /\.(pptx|ppsx|potx)$/i.test(f.name) || /presentation/.test(f.type));
-    if (p) openFile(p); else if (fs.length && fs.every(f => /^image\//.test(f.type))) newFromPhotos(fs); else toast('넘어온 파일을 찾지 못했어요. PPTX 열기로 올려 주세요');
+    if (p) openFile(p); else if (fs.length && fs.every(f => /^image\//.test(f.type) || isPdf(f))) newFromPhotos(fs); else toast('넘어온 파일을 찾지 못했어요. PPTX 열기로 올려 주세요');
   } catch (e) { toast('넘어온 파일을 열지 못했어요. PPTX 열기로 올려 주세요'); }
 })();
-if ('launchQueue' in window) window.launchQueue.setConsumer(async p => { if (p.files && p.files.length) { try { openFile(await p.files[0].getFile()); } catch (e) {} } });
+if ('launchQueue' in window) window.launchQueue.setConsumer(async p => { if (p.files && p.files.length) { try { openFile(await p.files[0].getFile(), p.files[0]); } catch (e) {} } });
+renderRecent();
 if (!IN_CLAUDE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__pptx = {S, setLines, textItems, slideCanvas, jpgPdf, openFile, loadBytes};
+window.__pptx = {S, setLines, textItems, slideCanvas, jpgPdf, openFile, loadBytes, runCheck, picked};
 }
 </script>
 </body>

@@ -1,6 +1,6 @@
 /* PPTX 열기·편집·변환 서비스워커 — 앱 화면·도구를 기기에 저장해 두고 인터넷이 약해도 열리게 한다.
    PPTX·사진 내용은 저장하지 않는다(다른 앱에서 [공유]로 넘어온 파일만 잠깐 넘겨주고 바로 지움). */
-const VER = 'pptx-v1-20261208';
+const VER = 'pptx-v2-20261208';
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './vendor/jszip.min.js', './vendor/pptxtojson.min.js',
@@ -45,7 +45,8 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
 
   if (url.origin === location.origin) {
-    if (!url.pathname.startsWith(new URL(self.registration.scope).pathname)) return;
+    const scopePath = new URL(self.registration.scope).pathname, shared = new URL('../vendor/', self.registration.scope).pathname;
+    if (!url.pathname.startsWith(scopePath) && !url.pathname.startsWith(shared)) return;   // ../vendor/ = 같은 사이트 PDF 앱의 pdf.js (PDF→PPTX용)
     if (req.mode === 'navigate') {   // 화면: 온라인이면 최신, 오프라인이면 저장본
       e.respondWith(
         fetch(req).then(res => {
